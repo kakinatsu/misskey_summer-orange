@@ -7,11 +7,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 <MkStickyContainer>
 	<div class="_spacer" style="--MI_SPACER-w: 700px;">
 		<div>
-			<MkPagination v-slot="{items}" ref="pagingComponent" :pagination="pagination" class="lists">
-				<MkA v-for="list in items" :key="list.id" class="_panel" :class="$style.list" :to="`/list/${ list.id }`">
-					<div>{{ list.name }}</div>
-					<MkAvatars :userIds="list.userIds"/>
-				</MkA>
+			<MkPagination v-slot="{items}" :paginator="paginator" withControl>
+				<MkUserListPreview v-for="list in items" :key="list.id" :list="list" :to="`/list/${ list.id }`"/>
 			</MkPagination>
 		</div>
 	</div>
@@ -19,37 +16,22 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import {} from 'vue';
+import { markRaw } from 'vue';
 import * as Misskey from 'misskey-js';
 import MkPagination from '@/components/MkPagination.vue';
 import MkStickyContainer from '@/components/global/MkStickyContainer.vue';
-import MkAvatars from '@/components/MkAvatars.vue';
+import MkUserListPreview from '@/components/MkUserListPreview.vue';
+import { Paginator } from '@/utility/paginator.js';
 
 const props = defineProps<{
 	user: Misskey.entities.UserDetailed;
 }>();
 
-const pagination = {
-	endpoint: 'users/lists/list' as const,
+const paginator = markRaw(new Paginator('users/lists/list', {
 	noPaging: true,
 	limit: 10,
 	params: {
 		userId: props.user.id,
 	},
-};
+}));
 </script>
-
-<style lang="scss" module>
-.list {
-	display: block;
-	padding: 16px;
-	border: solid 1px var(--MI_THEME-divider);
-	border-radius: 6px;
-	margin-bottom: 8px;
-
-	&:hover {
-		border: solid 1px var(--MI_THEME-accent);
-		text-decoration: none;
-	}
-}
-</style>
