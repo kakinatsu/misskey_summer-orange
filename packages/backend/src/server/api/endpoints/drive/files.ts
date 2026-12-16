@@ -34,6 +34,8 @@ export const paramDef = {
 		limit: { type: 'integer', minimum: 1, maximum: 100, default: 10 },
 		sinceId: { type: 'string', format: 'misskey:id' },
 		untilId: { type: 'string', format: 'misskey:id' },
+		sinceDate: { type: 'integer' },
+		untilDate: { type: 'integer' },
 		folderId: { type: 'string', format: 'misskey:id', nullable: true, default: null },
 		type: { type: 'string', nullable: true, pattern: /^[a-zA-Z\/\-*]+$/.toString().slice(1, -1) },
 		sort: { type: 'string', nullable: true, enum: ['+createdAt', '-createdAt', '+name', '-name', '+size', '-size', null] },
@@ -51,7 +53,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		private queryService: QueryService,
 	) {
 		super(meta, paramDef, async (ps, me) => {
-			const query = this.queryService.makePaginationQuery(this.driveFilesRepository.createQueryBuilder('file'), ps.sinceId, ps.untilId)
+			const query = this.queryService.makePaginationQuery(this.driveFilesRepository.createQueryBuilder('file'), ps.sinceId, ps.untilId, ps.sinceDate, ps.untilDate)
 				.andWhere('file.userId = :userId', { userId: me.id });
 
 			if (ps.folderId) {
@@ -75,6 +77,13 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				case '-name': query.orderBy('file.name', 'ASC'); break;
 				case '+size': query.orderBy('file.size', 'DESC'); break;
 				case '-size': query.orderBy('file.size', 'ASC'); break;
+			}
+
+			// IS NULL は等値条件扱いされず (userId, folderId, id) インデックスの並びが使われないため、
+			// folderId も ORDER BY に含めて PK スキャンを避ける
+			const idOrder = query.expressionMap.orderBys['file.id'];
+			if (!ps.folderId && typeof idOrder === 'string') {
+				query.orderBy('file.folderId', idOrder).addOrderBy('file.id', idOrder);
 			}
 
 			const files = await query.limit(ps.limit).getMany();
