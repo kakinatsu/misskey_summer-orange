@@ -192,10 +192,15 @@ function saveTlFilter(key: keyof typeof store.s.tl.filter, newValue: boolean) {
 }
 
 function switchTlIfNeeded() {
-	if (isBasicTimeline(src.value) && !isAvailableBasicTimeline(src.value)) {
+	// summer-orange: 削除済みのTL(旧VRTLなど)が保存されている端末でも、利用可能なTLへ戻す
+	const isUnknownTimeline = !isBasicTimeline(src.value) && !src.value.startsWith('list:');
+	if (isUnknownTimeline || (isBasicTimeline(src.value) && !isAvailableBasicTimeline(src.value))) {
 		src.value = availableBasicTimelines()[0];
 	}
 }
+
+// summer-orange: 子のタイムラインが未知のsrcで初期化されて例外になるのを防ぐため、描画前にも一度確認する
+switchTlIfNeeded();
 
 onMounted(() => {
 	switchTlIfNeeded();
