@@ -80,15 +80,15 @@ describe('ReactionService', () => {
 		});
 
 		test('fallback - null', () => {
-			assert.strictEqual(reactionService.normalize(null), '❤');
+			assert.strictEqual(reactionService.normalize(null), '⭐');
 		});
 
 		test('fallback - empty', () => {
-			assert.strictEqual(reactionService.normalize(''), '❤');
+			assert.strictEqual(reactionService.normalize(''), '⭐');
 		});
 
 		test('fallback - unknown', () => {
-			assert.strictEqual(reactionService.normalize('unknown'), '❤');
+			assert.strictEqual(reactionService.normalize('unknown'), '⭐');
 		});
 	});
 
@@ -134,7 +134,7 @@ describe('ReactionService', () => {
 	});
 
 	describe('create', () => {
-		test('ローカル限定カスタム絵文字はリモートノートへのリアクションではハートにフォールバックする', async () => {
+		test('ローカル限定カスタム絵文字はリモートノートへのリアクションでは⭐にフォールバックする', async () => {
 			const inserted: Array<{ reaction: string }> = [];
 			const service = new ReactionService(
 				{ enableReactionsBuffering: false, enableChartsForRemoteUser: false, mediaSilencedHosts: [] } as never,
@@ -213,7 +213,7 @@ describe('ReactionService', () => {
 				':localonly:',
 			);
 
-			assert.strictEqual(inserted[0].reaction, '❤');
+			assert.strictEqual(inserted[0].reaction, '⭐');
 		});
 	});
 });
