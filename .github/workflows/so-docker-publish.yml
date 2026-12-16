@@ -1,0 +1,73 @@
+# summer-orange 独自: Misskey イメージを GHCR にビルド・公開する
+# - pull_request: ビルドのみ(push しない)。Dockerfile が通るかの確認
+# - main への push: :main と :sha-<短縮ID> を公開
+# - <版>+so.<N> タグの push: :<版>-so.<N> を公開(Docker のタグに + は使えないため - に変換)
+name: "so: Docker image (GHCR)"
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['*\+so.*']
+  workflow_dispatch:
+
+concurrency:
+  group: so-docker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/kakinatsu/misskey-so
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7.0.1
+
+      - name: Decide image tags
+        id: tags
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          short_sha="${GITHUB_SHA::7}"
+          tags="${IMAGE}:sha-${short_sha}"
+          if [ "$REF_TYPE" = "tag" ]; then
+            tags="${tags},${IMAGE}:${REF_NAME//+/-}"
+          elif [ "$EVENT" = "push" ] && [ "$REF_NAME" = "main" ]; then
+            tags="${tags},${IMAGE}:main"
+          fi
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
+          echo "push=$([ "$EVENT" = "pull_request" ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
+          echo "tags: ${tags}"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        if: steps.tags.outputs.push == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build (and push)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: ${{ steps.tags.outputs.push == 'true' }}
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          provenance: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
