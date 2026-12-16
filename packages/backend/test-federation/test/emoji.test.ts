@@ -83,8 +83,8 @@ describe('Emoji', () => {
 
 		await alice.client.request('notes/reactions/create', { noteId: note.id, reaction: `:${emoji.name}:` });
 
-		const noteInB = await waitForNoteInB(noteInB => noteInB.reactions['❤'] === 1);
-		deepStrictEqual({ ...noteInB.reactions }, { '❤': 1 });
+		const noteInB = await waitForNoteInB(noteInB => noteInB.reactions['⭐'] === 1);
+		deepStrictEqual({ ...noteInB.reactions }, { '⭐': 1 });
 		deepStrictEqual({ ...noteInB.reactionEmojis }, {});
 	});
 
