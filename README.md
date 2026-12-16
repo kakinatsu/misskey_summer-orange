@@ -7,7 +7,6 @@
 | 内容 | ファイル |
 |---|---|
 | 不正・空のリアクションのフォールバックを ❤ から ⭐ に変更 | `packages/backend/src/core/ReactionService.ts`(とテストの期待値) |
-| 保存済みのTLが存在しない種類(旧VRTLなど)のとき、利用可能なTLへ戻す | `packages/frontend/src/pages/timeline.vue` |
 | 版番号に `+so.N` を付与 | `package.json`, `packages/misskey-js/package.json` |
 | このフォークの変更履歴 | `CHANGELOG-so.md` |
 
