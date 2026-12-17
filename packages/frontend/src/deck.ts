@@ -71,7 +71,6 @@ export type Column = {
 	withReplies?: boolean;
 	withSensitive?: boolean;
 	onlyFiles?: boolean;
-	withLocalOnly?: boolean;
 	soundSetting?: SoundStore;
 	// The cache for the name of the antenna, channel, list, clip, or role
 	timelineNameCache?: string;
