@@ -1,0 +1,99 @@
+# summer-orange 独自: 本番にデプロイする
+# - テスト環境で確認したタグ(<版>+so.<N>)を指定して、Actions 画面から手動で実行する
+# - resolve ジョブでそのタグのイメージの digest を確定する
+# - deploy ジョブは本番の deploy ユーザーに SSH し、サーバー側の /opt/misskey/deploy.sh だけを実行する
+#   (鍵は authorized_keys の強制コマンドでそのスクリプトに限定されている。so/deploy/README.md 参照)
+name: "so: Deploy to production"
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'デプロイするタグ(例: 2026.12.0+so.2)'
+        required: true
+        type: string
+
+concurrency:
+  group: so-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  IMAGE: ghcr.io/kakinatsu/misskey-so
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.r.outputs.tag }}
+      version: ${{ steps.r.outputs.version }}
+      image: ${{ steps.r.outputs.image }}
+    steps:
+      - name: Resolve tag and image digest
+        id: r
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG}"
+          if ! [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+so\.[0-9]+$ ]]; then
+            echo "::error::タグの形式が不正です: $tag"; exit 1
+          fi
+          docker_tag="${tag//+/-}"
+          digest="$(docker buildx imagetools inspect "${IMAGE}:${docker_tag}" --format '{{json .Manifest}}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["digest"])')"
+          if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::digest を取得できませんでした: $digest"; exit 1
+          fi
+          image="${IMAGE}@${digest}"
+          {
+            echo "tag=${tag}"
+            echo "version=${tag}"
+            echo "image=${image}"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "## デプロイ対象"
+            echo ""
+            echo "| 項目 | 値 |"
+            echo "|---|---|"
+            echo "| タグ | \`${tag}\` |"
+            echo "| イメージ | \`${image}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: resolve
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://misskey.kknt.net/
+    steps:
+      - name: Prepare SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          IMAGE_REF: ${{ needs.resolve.outputs.image }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: |
+          set -euo pipefail
+          # サーバー側は強制コマンドで deploy.sh だけが動き、この引数は SSH_ORIGINAL_COMMAND として検証される
+          ssh -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+            -o BatchMode=yes -o ConnectTimeout=20 \
+            "deploy@${DEPLOY_HOST}" "${IMAGE_REF} ${VERSION}"
+
+      - name: Clean up
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
