@@ -54,17 +54,20 @@ root で行う。
 
    `deploy` ユーザーは docker グループに入れない(docker グループは root 相当のため)。
 
-4. デプロイ専用の鍵を作り、公開鍵を強制コマンド付きで登録する。秘密鍵はサーバーにもリポジトリにも残さない。
+4. デプロイ専用の鍵ペアを**なっちゃんの PC で**作り、公開鍵だけをサーバーに強制コマンド付きで登録する。秘密鍵はサーバーにもリポジトリにも置かない。
 
    ```sh
-   ssh-keygen -t ed25519 -N '' -C 'github-actions-deploy' -f /root/deploy_key
+   # PC(PowerShell など)で
+   ssh-keygen -t ed25519 -N "" -C github-actions-deploy -f deploy_key
+   ```
+
+   ```sh
+   # サーバーで(root)。<公開鍵> は PC の deploy_key.pub の1行
    install -d -o deploy -g deploy -m 700 /home/deploy/.ssh
-   echo "command=\"/opt/misskey/deploy.sh\",restrict $(cat /root/deploy_key.pub)" > /home/deploy/.ssh/authorized_keys
+   echo 'command="/opt/misskey/deploy.sh",restrict <公開鍵>' > /home/deploy/.ssh/authorized_keys
    chown deploy:deploy /home/deploy/.ssh/authorized_keys
    chmod 600 /home/deploy/.ssh/authorized_keys
    ```
-
-   `/root/deploy_key`(秘密鍵)は GitHub の Secret に登録したら削除する。
 
 ## GitHub の準備(初回のみ)
 
@@ -77,7 +80,7 @@ Settings → Environments で `production` を作る。
 | 名前 | 中身 |
 |---|---|
 | `DEPLOY_HOST` | 本番の IP アドレスまたはホスト名 |
-| `DEPLOY_SSH_KEY` | 上で作った秘密鍵(`/root/deploy_key` の中身) |
+| `DEPLOY_SSH_KEY` | PC で作った秘密鍵 `deploy_key` の中身。**なっちゃん本人が登録する**(例: `gh secret set DEPLOY_SSH_KEY --env production --repo kakinatsu/misskey_summer-orange < deploy_key`、または画面で貼り付け)。登録後、PC の `deploy_key` は削除する |
 | `DEPLOY_KNOWN_HOSTS` | `ssh-keyscan -t ed25519 <ホスト>` の出力。取得後、サーバー上の `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` と指紋が一致することを確認する |
 
 ## 手で戻すとき
