@@ -12,8 +12,9 @@
 6. `deploy` ジョブが本番の `deploy` ユーザーへ SSH し、`/opt/misskey/deploy.sh` が次を行う。
    - DB を `/var/backups/misskey/` にバックアップ(直近7本を保持)
    - `/opt/misskey/.env` の `MISSKEY_IMAGE` を差し替えて `docker compose up -d web`
-   - `/api/meta` の `version` がタグと一致するまで最大180秒待つ
+   - `/api/meta` の `version` がタグと一致するまで最大300秒待つ
    - 一致しなければ前のイメージに戻す(**DB は戻さない**。必要ならバックアップから手で戻す)
+   - ただし、その間に DB マイグレーションが適用されていたら自動では戻さずに止まる(旧イメージが新しいスキーマで動くのを避けるため)。この場合は README 末尾の手順で DB ごと戻す
 
 承認しないまま放置すると、GitHub の仕様で一定期間後に取り消されます。手動でやり直すときは、Actions 画面から `so: Deploy to production` をタグ名を指定して実行します。
 
@@ -27,6 +28,8 @@ root で行う。
    # /opt/misskey/compose.yml の services.web
    image: ${MISSKEY_IMAGE}
    ```
+
+   `.env` は必須。無いとスクリプトは途中で止まる。
 
    ```sh
    # /opt/misskey/.env (root:root 644)

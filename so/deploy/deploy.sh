@@ -6,6 +6,7 @@
 #  1. deploy ユーザーとして SSH の強制コマンドから呼ばれる。SSH_ORIGINAL_COMMAND を検証し、sudo で自分を root として呼び直す。
 #  2. root として、DB バックアップ → .env の MISSKEY_IMAGE 差し替え → 起動 → 版の確認 を行う。
 #     確認に失敗したら、前のイメージに戻す(DB は戻さない。必要ならバックアップから手で戻す)。
+#     ただし新しい版でマイグレーションが適用されていたら、旧イメージが新スキーマで動くのを避けるため自動では戻さない。
 set -euo pipefail
 
 SELF=/opt/misskey/deploy.sh
@@ -15,7 +16,7 @@ BACKUP_DIR=/var/backups/misskey
 KEEP_BACKUPS=7
 DB_NAME=misskey
 HEALTH_URL=http://127.0.0.1:3000/api/meta
-HEALTH_TIMEOUT=180
+HEALTH_TIMEOUT=300
 LOG=/var/log/misskey-deploy.log
 
 IMAGE_RE='^ghcr\.io/kakinatsu/misskey-so@sha256:[0-9a-f]{64}$'
@@ -88,7 +89,13 @@ healthy() {
 	return 1
 }
 
+migration_count() {
+	sudo -u postgres psql -tAc 'SELECT count(*) FROM migrations' "$DB_NAME"
+}
+
 echo "--- switch"
+MIGRATIONS_BEFORE="$(migration_count)"
+echo "migrations applied before: $MIGRATIONS_BEFORE"
 cp -p "$ENV_FILE" "$ENV_FILE.prev"
 set_image "$IMAGE"
 docker compose up -d web
@@ -96,6 +103,14 @@ docker compose up -d web
 if healthy "$VERSION"; then
 	echo "=== $(date -Is) deploy ok: $VERSION"
 	exit 0
+fi
+
+MIGRATIONS_AFTER="$(migration_count)"
+if [ "$MIGRATIONS_AFTER" != "$MIGRATIONS_BEFORE" ]; then
+	echo "=== $(date -Is) deploy FAILED after migrations were applied ($MIGRATIONS_BEFORE -> $MIGRATIONS_AFTER)."
+	echo "Not rolling back automatically: the previous image may not work with the new schema."
+	echo "To roll back fully: stop web, restore DB from $dump, then restore .env.prev and up -d."
+	exit 1
 fi
 
 echo "--- rollback to previous image"
