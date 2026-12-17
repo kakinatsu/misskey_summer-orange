@@ -1,6 +1,6 @@
 name: ✨ Feature Request
 description: Suggest an idea for this project
-labels: ["✨Feature"]
+labels: ["enhancement"]
 
 body:
   - type: textarea
@@ -15,8 +15,3 @@ body:
       description: Describe the specific problem or need you think this feature will solve, and who it will help.
     validations:
       required: true
-  - type: checkboxes
-    attributes:
-      label: Do you want to implement this feature yourself?
-      options:
-        - label: Yes, I will implement this by myself and send a pull request

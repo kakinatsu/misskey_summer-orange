@@ -1,0 +1,26 @@
+name: 📋 Task / Plan
+description: 計画・運用タスク(本番作業、リポジトリ整理、方針の記録など)
+
+body:
+  - type: textarea
+    attributes:
+      label: 背景
+      description: なぜやるのか。現状と、その日付。
+    validations:
+      required: true
+
+  - type: textarea
+    attributes:
+      label: やること
+      description: 手順や方針。決まっていない点があれば、その旨も書く。
+    validations:
+      required: true
+
+  - type: textarea
+    attributes:
+      label: 完了条件
+      description: 何ができたら閉じるか。
+      placeholder: |
+        - [ ]
+    validations:
+      required: true
