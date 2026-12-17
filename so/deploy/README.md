@@ -83,6 +83,10 @@ Settings → Environments で `production` を作る。
 | `DEPLOY_SSH_KEY` | PC で作った秘密鍵 `deploy_key` の中身。**管理者本人が登録する**(例: `gh secret set DEPLOY_SSH_KEY --env production --repo kakinatsu/misskey_summer-orange < deploy_key`、または画面で貼り付け)。登録後、PC の `deploy_key` は削除する |
 | `DEPLOY_KNOWN_HOSTS` | `ssh-keyscan -t ed25519 <ホスト>` の出力。取得後、サーバー上の `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` と指紋が一致することを確認する |
 
+## deploy.sh を変えるとき
+
+本番の `/opt/misskey/deploy.sh` は自動では更新されない。このリポジトリの `so/deploy/deploy.sh` を変えたら、マージ後に本番へ手で入れ替える(手順は「本番サーバーの準備」の 2)。
+
 ## 手で戻すとき
 
 ```sh
