@@ -1,15 +1,11 @@
-# summer-orange 独自: 承認ボタン方式で本番にデプロイする
-# - <版>+so.<N> タグのイメージビルド(so: Docker image (GHCR))が成功すると自動で起動する
-# - 手動実行(workflow_dispatch)ではタグ名を指定する
-# - resolve ジョブでイメージの digest を確定し、deploy ジョブは Environment "production" の承認を待つ
-# - 承認されると、本番の deploy ユーザーに SSH し、サーバー側の /opt/misskey/deploy.sh だけを実行する
+# summer-orange 独自: 本番にデプロイする
+# - テスト環境で確認したタグ(<版>+so.<N>)を指定して、Actions 画面から手動で実行する
+# - resolve ジョブでそのタグのイメージの digest を確定する
+# - deploy ジョブは本番の deploy ユーザーに SSH し、サーバー側の /opt/misskey/deploy.sh だけを実行する
 #   (鍵は authorized_keys の強制コマンドでそのスクリプトに限定されている。so/deploy/README.md 参照)
 name: "so: Deploy to production"
 
 on:
-  workflow_run:
-    workflows: ["so: Docker image (GHCR)"]
-    types: [completed]
   workflow_dispatch:
     inputs:
       tag:
@@ -30,12 +26,6 @@ env:
 
 jobs:
   resolve:
-    # タグの push で成功したビルドか、手動実行のときだけ動く
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       contains(github.event.workflow_run.head_branch, '+so.'))
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.r.outputs.tag }}
@@ -46,10 +36,9 @@ jobs:
         id: r
         env:
           INPUT_TAG: ${{ inputs.tag }}
-          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           set -euo pipefail
-          tag="${INPUT_TAG:-$RUN_BRANCH}"
+          tag="${INPUT_TAG}"
           if ! [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+so\.[0-9]+$ ]]; then
             echo "::error::タグの形式が不正です: $tag"; exit 1
           fi
@@ -65,15 +54,12 @@ jobs:
             echo "image=${image}"
           } >> "$GITHUB_OUTPUT"
           {
-            echo "## デプロイ候補"
+            echo "## デプロイ対象"
             echo ""
             echo "| 項目 | 値 |"
             echo "|---|---|"
             echo "| タグ | \`${tag}\` |"
             echo "| イメージ | \`${image}\` |"
-            echo ""
-            echo "**承認の前に**、この digest のイメージをテスト環境で起動し、確認してください。"
-            echo "承認すると、本番で DB をバックアップしたうえでこのイメージに差し替えます。"
           } >> "$GITHUB_STEP_SUMMARY"
 
   deploy:

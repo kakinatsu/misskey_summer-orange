@@ -1,14 +1,14 @@
-# 承認ボタン方式のデプロイ(summer-orange 独自)
+# 本番デプロイ(summer-orange 独自)
 
-タグ `<本家の版>+so.<N>` を push すると、イメージのビルド後に `so: Deploy to production` ワークフローが起動し、承認待ちで止まります。テスト環境でそのイメージを確認してから GitHub で承認すると、本番のイメージが差し替わります。
+テスト環境で確認したタグを指定して、GitHub Actions の `so: Deploy to production` を手で実行すると、本番のイメージが差し替わります。
 
 ## 流れ
 
 1. main にマージし、タグ `<版>+so.<N>` を付けて push する。
 2. `so: Docker image (GHCR)` が `ghcr.io/kakinatsu/misskey-so:<版>-so.<N>` をビルド・公開する。
-3. `so: Deploy to production` が起動し、`resolve` ジョブがイメージの digest を確定してサマリーに表示する。
-4. その digest のイメージをテスト環境で確認する。
-5. GitHub の Actions 画面で「Review deployments」→ production を承認する。
+3. そのイメージをテスト環境で起動して確認する。
+4. Actions 画面の `so: Deploy to production` で「Run workflow」を押し、ブランチ `main`・タグ名を指定して実行する。
+5. `resolve` ジョブがタグからイメージの digest を確定し、サマリーに表示する。
 6. `deploy` ジョブが本番の `deploy` ユーザーへ SSH し、`/opt/misskey/deploy.sh` が次を行う。
    - DB を `/var/backups/misskey/` にバックアップ(直近7本を保持)
    - `/opt/misskey/.env` の `MISSKEY_IMAGE` を差し替えて `docker compose up -d web`
@@ -16,7 +16,7 @@
    - 一致しなければ前のイメージに戻す(**DB は戻さない**。必要ならバックアップから手で戻す)
    - ただし、その間に DB マイグレーションが適用されていたら自動では戻さずに止まる(旧イメージが新しいスキーマで動くのを避けるため)。この場合は README 末尾の手順で DB ごと戻す
 
-承認しないまま放置すると、GitHub の仕様で一定期間後に取り消されます。手動でやり直すときは、Actions 画面から `so: Deploy to production` をタグ名を指定して実行します。
+前の版に戻したいときも、同じワークフローを前のタグで実行する(DB マイグレーションを含む版をまたぐときは、末尾の手順で DB も戻す)。
 
 ## 本番サーバーの準備(初回のみ)
 
@@ -54,7 +54,7 @@ root で行う。
 
    `deploy` ユーザーは docker グループに入れない(docker グループは root 相当のため)。
 
-4. デプロイ専用の鍵ペアを**なっちゃんの PC で**作り、公開鍵だけをサーバーに強制コマンド付きで登録する。秘密鍵はサーバーにもリポジトリにも置かない。
+4. デプロイ専用の鍵ペアを**管理者の PC で**作り、公開鍵だけをサーバーに強制コマンド付きで登録する。秘密鍵はサーバーにもリポジトリにも置かない。
 
    ```sh
    # PC(PowerShell など)で
@@ -73,14 +73,14 @@ root で行う。
 
 Settings → Environments で `production` を作る。
 
-- Required reviewers: `kakinatsu`
-- Deployment branches and tags: 「Selected branches and tags」でブランチ `main` だけを許可する(`workflow_run` から起動したジョブは既定ブランチ main の文脈で動くため。タグの形式はワークフロー側で検証している)
+- Deployment branches and tags: 「Selected branches and tags」でブランチ `main` だけを許可する(main 以外のブランチから実行すると deploy ジョブが拒否される。タグの形式はワークフロー側で検証している)
+- Required reviewers は設定しない(実行すること自体がデプロイの判断なので、二重の確認はしない)
 - Environment secrets:
 
 | 名前 | 中身 |
 |---|---|
 | `DEPLOY_HOST` | 本番の IP アドレスまたはホスト名 |
-| `DEPLOY_SSH_KEY` | PC で作った秘密鍵 `deploy_key` の中身。**なっちゃん本人が登録する**(例: `gh secret set DEPLOY_SSH_KEY --env production --repo kakinatsu/misskey_summer-orange < deploy_key`、または画面で貼り付け)。登録後、PC の `deploy_key` は削除する |
+| `DEPLOY_SSH_KEY` | PC で作った秘密鍵 `deploy_key` の中身。**管理者本人が登録する**(例: `gh secret set DEPLOY_SSH_KEY --env production --repo kakinatsu/misskey_summer-orange < deploy_key`、または画面で貼り付け)。登録後、PC の `deploy_key` は削除する |
 | `DEPLOY_KNOWN_HOSTS` | `ssh-keyscan -t ed25519 <ホスト>` の出力。取得後、サーバー上の `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` と指紋が一致することを確認する |
 
 ## 手で戻すとき
