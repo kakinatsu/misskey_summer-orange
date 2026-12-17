@@ -1,0 +1,113 @@
+# summer-orange 独自: 承認ボタン方式で本番にデプロイする
+# - <版>+so.<N> タグのイメージビルド(so: Docker image (GHCR))が成功すると自動で起動する
+# - 手動実行(workflow_dispatch)ではタグ名を指定する
+# - resolve ジョブでイメージの digest を確定し、deploy ジョブは Environment "production" の承認を待つ
+# - 承認されると、本番の deploy ユーザーに SSH し、サーバー側の /opt/misskey/deploy.sh だけを実行する
+#   (鍵は authorized_keys の強制コマンドでそのスクリプトに限定されている。so/deploy/README.md 参照)
+name: "so: Deploy to production"
+
+on:
+  workflow_run:
+    workflows: ["so: Docker image (GHCR)"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'デプロイするタグ(例: 2026.12.0+so.2)'
+        required: true
+        type: string
+
+concurrency:
+  group: so-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  IMAGE: ghcr.io/kakinatsu/misskey-so
+
+jobs:
+  resolve:
+    # タグの push で成功したビルドか、手動実行のときだけ動く
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       contains(github.event.workflow_run.head_branch, '+so.'))
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.r.outputs.tag }}
+      version: ${{ steps.r.outputs.version }}
+      image: ${{ steps.r.outputs.image }}
+    steps:
+      - name: Resolve tag and image digest
+        id: r
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-$RUN_BRANCH}"
+          if ! [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+so\.[0-9]+$ ]]; then
+            echo "::error::タグの形式が不正です: $tag"; exit 1
+          fi
+          docker_tag="${tag//+/-}"
+          digest="$(docker buildx imagetools inspect "${IMAGE}:${docker_tag}" --format '{{json .Manifest}}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["digest"])')"
+          if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::digest を取得できませんでした: $digest"; exit 1
+          fi
+          image="${IMAGE}@${digest}"
+          {
+            echo "tag=${tag}"
+            echo "version=${tag}"
+            echo "image=${image}"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "## デプロイ候補"
+            echo ""
+            echo "| 項目 | 値 |"
+            echo "|---|---|"
+            echo "| タグ | \`${tag}\` |"
+            echo "| イメージ | \`${image}\` |"
+            echo ""
+            echo "**承認の前に**、この digest のイメージをテスト環境で起動し、確認してください。"
+            echo "承認すると、本番で DB をバックアップしたうえでこのイメージに差し替えます。"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: resolve
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://misskey.kknt.net/
+    steps:
+      - name: Prepare SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          IMAGE_REF: ${{ needs.resolve.outputs.image }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: |
+          set -euo pipefail
+          # サーバー側は強制コマンドで deploy.sh だけが動き、この引数は SSH_ORIGINAL_COMMAND として検証される
+          ssh -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
+            -o BatchMode=yes -o ConnectTimeout=20 \
+            "deploy@${DEPLOY_HOST}" "${IMAGE_REF} ${VERSION}"
+
+      - name: Clean up
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
