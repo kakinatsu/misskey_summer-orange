@@ -130,7 +130,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</div>
 				<MkA v-if="appearNote.channel && !inChannel" :class="$style.channel" :to="`/channels/${appearNote.channel.id}`"><i class="ti ti-device-tv"></i> {{ appearNote.channel.name }}</MkA>
 			</div>
-			<footer>
+			<footer :class="{ [$style.withStarButton]: prefer.s.showStarReactionButtonInNoteFooter }">
 				<div :class="$style.noteFooterInfo">
 					<MkA :to="notePage(appearNote)">
 						<MkTime :time="appearNote.createdAt" mode="detail" colored/>
@@ -175,6 +175,19 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<i v-else-if="appearNote.reactionAcceptance === 'likeOnly'" class="ti ti-heart"></i>
 					<i v-else class="ti ti-plus"></i>
 					<p v-if="(appearNote.reactionAcceptance === 'likeOnly' || prefer.s.showReactionsCount) && $appearNote.reactionCount > 0" :class="$style.noteFooterButtonCount">{{ number($appearNote.reactionCount) }}</p>
+				</button>
+				<button
+					v-if="prefer.s.showStarReactionButtonInNoteFooter && appearNote.reactionAcceptance !== 'likeOnly'"
+					ref="starButton"
+					v-tooltip="i18n.ts.reactWithStar"
+					:class="$style.noteFooterButton"
+					class="_button"
+					:aria-label="i18n.ts.reactWithStar"
+					:aria-pressed="$appearNote.myReaction === STAR_REACTION"
+					@click="toggleStarReact()"
+				>
+					<i v-if="$appearNote.myReaction === STAR_REACTION" class="ti ti-star-filled" style="color: var(--MI_THEME-accent);"></i>
+					<i v-else class="ti ti-star"></i>
 				</button>
 				<button v-if="prefer.s.showClipButtonInNoteFooter" ref="clipButton" class="_button" :class="$style.noteFooterButton" @mousedown.prevent="clip()">
 					<i class="ti ti-paperclip"></i>
@@ -241,7 +254,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 <script lang="ts" setup>
 import { inject, provide, ref, useTemplateRef, markRaw, computed } from 'vue';
 import * as Misskey from 'misskey-js';
-import { useNote } from '@/composables/use-note.js';
+import { STAR_REACTION, useNote } from '@/composables/use-note.js';
 import { prefer } from '@/preferences.js';
 import { i18n } from '@/i18n.js';
 import { userPage } from '@@/js/user.js';
@@ -283,6 +296,7 @@ const menuButton = useTemplateRef('menuButton');
 const renoteButton = useTemplateRef('renoteButton');
 const renoteTime = useTemplateRef('renoteTime');
 const reactButton = useTemplateRef('reactButton');
+const starButton = useTemplateRef('starButton');
 const clipButton = useTemplateRef('clipButton');
 const galleryEl = useTemplateRef('galleryEl');
 
@@ -310,6 +324,7 @@ const {
 	react,
 	reactViaMfmEmoji,
 	toggleReact,
+	toggleStarReact,
 	onContextmenu,
 	showMenu,
 	clip,
@@ -321,6 +336,7 @@ const {
 	renoteButton,
 	renoteTime,
 	reactButton,
+	starButton,
 	clipButton,
 }, {
 	inChannel,
@@ -709,6 +725,13 @@ const keymap = {
 		&:not(:last-child) {
 			margin-right: 18px;
 		}
+	}
+}
+
+/* ⭐ボタンの分だけボタンが増えるので、狭い画面で折り返さないよう間隔を詰める */
+@container (max-width: 400px) {
+	.withStarButton .noteFooterButton:not(:last-child) {
+		margin-right: 10px;
 	}
 }
 

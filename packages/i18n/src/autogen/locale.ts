@@ -4505,6 +4505,14 @@ export interface Locale extends ILocale {
      */
     "enableStatsForFederatedInstances": string;
     /**
+     * ⭐でリアクション
+     */
+    "reactWithStar": string;
+    /**
+     * ノートのアクションに⭐リアクションボタンを表示
+     */
+    "showStarReactionButtonInNoteFooter": string;
+    /**
      * ノートのアクションにクリップを追加
      */
     "showClipButtonInNoteFooter": string;
