@@ -300,6 +300,9 @@ export const PREF_DEF = definePreferences({
 	showNoteActionsOnlyHover: {
 		default: false,
 	},
+	showStarReactionButtonInNoteFooter: {
+		default: true,
+	},
 	showClipButtonInNoteFooter: {
 		default: false,
 	},

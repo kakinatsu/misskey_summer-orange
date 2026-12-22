@@ -52,8 +52,12 @@ export interface UseNoteElements {
 	renoteButton?: Ref<HTMLElement | null>;
 	renoteTime?: Ref<HTMLElement | null>;
 	reactButton?: Ref<HTMLElement | null>;
+	starButton?: Ref<HTMLElement | null>;
 	clipButton?: Ref<HTMLElement | null>;
 }
+
+/** フッターの⭐ボタンで送るリアクション */
+export const STAR_REACTION = '⭐';
 
 export interface UseNoteOptions {
 	inTimeline?: boolean;
@@ -314,13 +318,18 @@ export function useNote(
 		});
 	}
 
-	function undoReact(): void {
+	async function undoReact(): Promise<void> {
 		const oldReaction = $appearNote.myReaction;
 		if (!oldReaction) return;
 		if (props.mock) return;
-		misskeyApi('notes/reactions/delete', { noteId: appearNote.id }).then(() => {
-			noteEvents.emit(`unreacted:${appearNote.id}`, { userId: $i!.id, reaction: oldReaction });
+		// 取り消しと付け直しは連合先にも配送されるため、誤操作を防ぐ目的で確認する
+		const { canceled } = await os.confirm({
+			type: 'warning',
+			text: i18n.ts.cancelReactionConfirm,
 		});
+		if (canceled) return;
+		await misskeyApi('notes/reactions/delete', { noteId: appearNote.id });
+		noteEvents.emit(`unreacted:${appearNote.id}`, { userId: $i!.id, reaction: oldReaction });
 	}
 
 	function toggleReact(customMockCallback?: (reaction: string) => void) {
@@ -332,6 +341,67 @@ export function useNote(
 			} else {
 				undoReact();
 			}
+		}
+	}
+
+	let isStarReactProcessing = false;
+
+	/** 絵文字ピッカーを開かずに⭐を送る。⭐を送信済みなら確認のうえ取り消し、別のリアクションをしていれば確認のうえ⭐に置き換える */
+	async function toggleStarReact(): Promise<void> {
+		if (props.mock) return;
+		// 連打で二重に送信しないようにする
+		if (isStarReactProcessing) return;
+		isStarReactProcessing = true;
+
+		try {
+			const isLoggedIn = await pleaseLogin({ openOnRemote: pleaseLoginContext });
+			if (!isLoggedIn) return;
+			showMovedDialog();
+
+			const oldReaction = $appearNote.myReaction;
+
+			if (oldReaction === STAR_REACTION) {
+				await undoReact();
+				return;
+			}
+
+			if (oldReaction != null) {
+				const { canceled } = await os.confirm({
+					type: 'warning',
+					text: i18n.ts.changeReactionConfirm,
+				});
+				if (canceled) return;
+			} else if (prefer.s.confirmOnReact) {
+				const { canceled } = await os.confirm({
+					type: 'question',
+					text: i18n.tsx.reactAreYouSure({ emoji: STAR_REACTION }),
+				});
+				if (canceled) return;
+			}
+
+			sound.playMisskeySfx('reaction');
+			if (els.starButton?.value != null && prefer.s.animation) {
+				const rect = els.starButton.value.getBoundingClientRect();
+				const { dispose } = os.popup(MkRippleEffect, {
+					x: rect.left + (els.starButton.value.offsetWidth / 2),
+					y: rect.top + (els.starButton.value.offsetHeight / 2),
+				}, {
+					end: () => dispose(),
+				});
+			}
+
+			// 別のリアクションが付いている場合はサーバー側で置き換えられるため、先に取り消す必要はない
+			await misskeyApi('notes/reactions/create', {
+				noteId: appearNote.id,
+				reaction: STAR_REACTION,
+			});
+			// ストリーム経由で置き換えが反映済みの場合に、元のリアクションを二重に減算しないようにする
+			if (oldReaction != null && $appearNote.myReaction === oldReaction) {
+				noteEvents.emit(`unreacted:${appearNote.id}`, { userId: $i!.id, reaction: oldReaction });
+			}
+			noteEvents.emit(`reacted:${appearNote.id}`, { userId: $i!.id, reaction: STAR_REACTION });
+		} finally {
+			isStarReactProcessing = false;
 		}
 	}
 
@@ -456,6 +526,7 @@ export function useNote(
 		react,
 		reactViaMfmEmoji,
 		toggleReact,
+		toggleStarReact,
 		onContextmenu,
 		showMenu,
 		clip,

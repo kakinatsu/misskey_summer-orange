@@ -1123,6 +1123,8 @@ retryAllQueuesConfirmText: "一時的にサーバーの負荷が増大するこ�
 enableChartsForRemoteUser: "リモートユーザーのチャートを生成"
 enableChartsForFederatedInstances: "リモートサーバーのチャートを生成"
 enableStatsForFederatedInstances: "リモートサーバーの情報を取得"
+reactWithStar: "⭐でリアクション"
+showStarReactionButtonInNoteFooter: "ノートのアクションに⭐リアクションボタンを表示"
 showClipButtonInNoteFooter: "ノートのアクションにクリップを追加"
 reactionsDisplaySize: "リアクションの表示サイズ"
 limitWidthOfReaction: "リアクションの最大横幅を制限し、縮小して表示する"
