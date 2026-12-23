@@ -63,8 +63,10 @@ R2 のトークンには「書けるが消せない」権限が無い。バケ�
 
 ### 本番サーバー(root)
 
-0. 作業用 PC で `age` の鍵ペアを作る(`age-keygen -o misskey-backup.key`)。出力の `Public key: age1...` を控える。秘密鍵ファイルはパスワードマネージャーにも保存し、サーバーには置かない。
-1. `rclone` と `age` を入れる。rclone は R2 に対応した版が要るので、apt ではなく公式の配布物を使う。age は `apt install age` でよい。
+0. 作業用 PC で `age` の鍵ペアを作る(`age-keygen -pq -o misskey-backup.key`。耐量子の形式にする)。出力の `Public key: age1...` を控える。秘密鍵ファイルはパスワードマネージャーにも保存し、サーバーには置かない。
+1. `rclone` と `age` を入れる。どちらも apt ではなく公式の配布物を使う。
+   - rclone: R2 に対応した版が要るため。
+   - age: v1.3.0 以上が要る。鍵は耐量子の形式(公開鍵が `age1pq1...`)で、Ubuntu 22.04 の apt 版(v1.0)や v1.2 では暗号化できない(v1.2.1 は `age-plugin-pq` が無いというエラーで止まる)。GitHub の FiloSottile/age のリリースから `age-<版>-linux-amd64.tar.gz` を取り、`age` と `age-keygen` を `/usr/local/bin/` に置く。テスト環境(復号する側)も同じく v1.3.0 以上にする。
 2. スクリプトとユニットを置く。
 
    ```sh
