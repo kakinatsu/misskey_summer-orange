@@ -1,0 +1,12 @@
+# summer-orange 独自: 本番の日次バックアップ(配置先: /etc/systemd/system/)
+[Unit]
+Description=Misskey daily backup (DB dump + config to R2)
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/misskey-backup.env
+ExecStart=/opt/misskey/backup.sh
+Nice=10
+IOSchedulingClass=idle
