@@ -1,18 +1,41 @@
 ## kakinatsu's fork of Misskey (summer-orange)
 
-[misskey.kknt.net](https://misskey.kknt.net/) で動かしている Misskey のフォークです。本家 [misskey-dev/misskey](https://github.com/misskey-dev/misskey) との差分は最小限にしています。
+[misskey.kknt.net](https://misskey.kknt.net/) で動かしている Misskey のフォークです。本家 [misskey-dev/misskey](https://github.com/misskey-dev/misskey) の安定版に追従しながら、独自の変更を加えています。
 
 ### 本家との差分
 
-| 内容 | ファイル |
+本家 2026.12.0 に、次の変更を加えています。
+
+**機能**
+
+| 内容 | 主なファイル |
 |---|---|
-| 不正・空のリアクションのフォールバックを ❤ から ⭐ に変更 | `packages/backend/src/core/ReactionService.ts`(とテストの期待値) |
+| ノートに⭐リアクションの1タップボタンを追加。設定で非表示にできる | `packages/frontend/src/components/MkNote.vue`, `MkNoteDetailed.vue`, `packages/frontend/src/composables/use-note.ts` |
+| リアクションの取り消し時に、常に確認を出す | `packages/frontend/src/composables/use-note.ts` |
+| 不正・空のリアクションのフォールバックを ❤ から ⭐ に変更 | `packages/backend/src/core/ReactionService.ts` |
+
+取り消しに確認を付けているのは、取り消しと付け直しが連合先のサーバーにも届くためです。
+
+**運用**
+
+| 内容 | 主なファイル |
+|---|---|
 | 版番号に `+so.N` を付与 | `package.json`, `packages/misskey-js/package.json` |
-| このフォークの変更履歴 | `CHANGELOG-so.md` |
+| Node.js を本家より新しい版に更新 | `Dockerfile`, `.node-version` |
+| コンテナイメージの公開と、本番への反映 | `.github/workflows/so-*.yml`, `so/deploy/` |
+| Issue テンプレートをこのフォーク向けに変更 | `.github/ISSUE_TEMPLATE/` |
+
+### 文書
+
+- [CHANGELOG-so.md](CHANGELOG-so.md): このフォークの変更履歴
+- [so/VERSIONING.md](so/VERSIONING.md): 版番号の付け方と、本家の新しい版を取り込む手順
+- [so/deploy/README.md](so/deploy/README.md): 本番に反映する手順と、前の版に戻す手順
 
 ### 版番号とタグ
 
-`<本家の版>+so.<連番>`(例: `2026.12.0+so.2`)。`+` 以降は semver のビルドメタデータなので、本家の同じ版と同等に扱われます。連番は本家の版ごとに1から数え直します。理由と、本家の新しい版を取り込む流れは [so/VERSIONING.md](so/VERSIONING.md) にまとめています。
+`<本家の版>+so.<連番>`(例: `2026.12.0+so.2`)。`+` 以降は semver のビルドメタデータなので、本家の同じ版と同等に扱われます。連番は本家の版ごとに1から数え直します。
+
+タグを push すると、コンテナイメージ `ghcr.io/kakinatsu/misskey-so` が自動で公開されます。本番に反映されるのは、その後に GitHub Actions の `so: Deploy to production` を手で実行したときだけです。
 
 ---
 
