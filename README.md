@@ -1,10 +1,10 @@
-## kakinatsu's fork of Misskey (summer-orange)
+# かきなつのなつみかん
 
-[misskey.kknt.net](https://misskey.kknt.net/) で動かしている Misskey のフォークです。本家 [misskey-dev/misskey](https://github.com/misskey-dev/misskey) の安定版に追従しながら、独自の変更を加えています。
+知り合い向けの Misskey サーバー [misskey.kknt.net](https://misskey.kknt.net/) で動かしている、Misskey のフォークです。本家の安定版に追従しながら、独自の変更を加えています。
 
-### 本家との差分
+## 本家との差分
 
-本家 2026.12.0 に、次の変更を加えています。
+本家 [misskey-dev/misskey](https://github.com/misskey-dev/misskey) の 2026.12.0 に、次の変更を加えています。
 
 **機能**
 
@@ -25,13 +25,13 @@
 | コンテナイメージの公開と、本番への反映 | `.github/workflows/so-*.yml`, `so/deploy/` |
 | Issue テンプレートをこのフォーク向けに変更 | `.github/ISSUE_TEMPLATE/` |
 
-### 文書
+## 文書
 
 - [CHANGELOG-so.md](CHANGELOG-so.md): このフォークの変更履歴
 - [so/VERSIONING.md](so/VERSIONING.md): 版番号の付け方と、本家の新しい版を取り込む手順
 - [so/deploy/README.md](so/deploy/README.md): 本番に反映する手順と、前の版に戻す手順
 
-### 版番号とタグ
+## 版番号とタグ
 
 `<本家の版>+so.<連番>`(例: `2026.12.0+so.2`)。`+` 以降は semver のビルドメタデータなので、本家の同じ版と同等に扱われます。連番は本家の版ごとに1から数え直します。
 
