@@ -29,7 +29,7 @@ semver には「本家 X.Y.Z より後で、本家の次の版より前」を表
 
 1. 本家の新しい版を作業ブランチに取り込み、PR にする。このとき `package.json` の版を `<新しい版>+so.1` にし、CHANGELOG-so.md に項目を足す。
 2. CI が通ったら main にマージし、タグ `<新しい版>+so.1` を付けて push する。タグの push で、イメージが自動でビルド・公開される(`so: Docker image (GHCR)`)。
-3. 本番 DB のダンプをテスト環境に入れ、そのイメージでマイグレーションと動作を確かめる。
+3. R2 の最新バックアップを `so/backup/fetch-latest.sh` で取ってテスト環境に入れ、そのイメージでマイグレーションと動作を確かめる。バックアップから戻せることの確認も兼ねる([backup/README.md](backup/README.md))。
 4. Actions の `so: Deploy to production` をタグ名を指定して実行し、本番に反映する(詳細は [deploy/README.md](deploy/README.md))。
 
 独自の変更だけをリリースするときも、2〜4 は同じ。版は `so.<N+1>` にする。

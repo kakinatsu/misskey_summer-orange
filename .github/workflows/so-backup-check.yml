@@ -1,6 +1,7 @@
 # summer-orange 独自: 本番の日次バックアップが R2 に届いているかを毎朝確かめる
-# - 直近 MAX_AGE_HOURS 時間以内に daily/<日時>/misskey.dump.age が無い、または MIN_DUMP_BYTES 未満なら失敗する
-# - 失敗すると、この定期実行を最後に変更した人へ GitHub から通知が届く
+# - 判定は so/backup/check-latest.sh(26時間以内に 50MB 以上の daily/<日時>/misskey.dump.age があるか)
+# - 失敗すると、この定期実行を最後に変更した人へ GitHub から通知が届く。加えて、本番の Misskey で管理者へ知らせる
+#   毎日動くので、直るまで毎日知らせが届く
 # - 読み取り専用の R2 トークンだけを使う。リポジトリ変数 BACKUP_CHECK_ENABLED が 'true' のときだけ動く
 # - 注意: public リポジトリでは、60日間リポジトリに動きが無いと定期実行が自動で無効になる
 name: "so: Backup check"
@@ -10,55 +11,39 @@ on:
     - cron: '0 0 * * *' # 9:00 JST
   workflow_dispatch:
 
-permissions: {}
-
-env:
-  MAX_AGE_HOURS: 26
-  MIN_DUMP_BYTES: 50000000
+permissions:
+  contents: read
 
 jobs:
   check:
     if: vars.BACKUP_CHECK_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7.0.1
+
       - name: Check latest backup on R2
-        id: check
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_READ_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_READ_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
           R2_ENDPOINT: ${{ secrets.R2_BACKUP_ENDPOINT }}
           R2_BUCKET: ${{ secrets.R2_BACKUP_BUCKET }}
+        run: so/backup/check-latest.sh
+
+      # 失敗したときの知らせ。ほかの通知先を足すときもここに書く
+      - name: Notify on Misskey
+        if: failure()
+        env:
+          MISSKEY_ALERT_TOKEN: ${{ secrets.MISSKEY_ALERT_TOKEN }}
+          MISSKEY_ALERT_TO_USER_ID: ${{ secrets.MISSKEY_ALERT_TO_USER_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          aws s3api list-objects-v2 --endpoint-url "$R2_ENDPOINT" --bucket "$R2_BUCKET" --prefix daily/ \
-            --query 'Contents[].{k:Key,s:Size,t:LastModified}' --output json > objects.json
-          latest="$(jq -c '[.[]? | select(.k | test("/misskey\\.dump\\.age$"))] | sort_by(.t) | last // empty' objects.json)"
-          if [ -z "$latest" ]; then
-            echo "::error::R2 にダンプが1つもありません"; exit 1
+          if [ -z "$MISSKEY_ALERT_TOKEN" ] || [ -z "$MISSKEY_ALERT_TO_USER_ID" ]; then
+            echo "::warning::MISSKEY_ALERT_TOKEN / MISSKEY_ALERT_TO_USER_ID が未登録のため、Misskey へは知らせていません"; exit 0
           fi
-          key="$(jq -r .k <<< "$latest")"
-          size="$(jq -r .s <<< "$latest")"
-          t="$(jq -r .t <<< "$latest")"
-          age_h=$(( ( $(date +%s) - $(date -d "$t" +%s) ) / 3600 ))
-          {
-            echo "## 最新のバックアップ"
-            echo ""
-            echo "| 項目 | 値 |"
-            echo "|---|---|"
-            echo "| キー | \`${key}\` |"
-            echo "| 大きさ | ${size} bytes |"
-            echo "| 日時 | ${t}(${age_h} 時間前) |"
-          } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$age_h" -ge "$MAX_AGE_HOURS" ]; then
-            echo "::error::最新のダンプが ${age_h} 時間前のものです(上限 ${MAX_AGE_HOURS} 時間)"; exit 1
-          fi
-          if [ "$size" -lt "$MIN_DUMP_BYTES" ]; then
-            echo "::error::最新のダンプが小さすぎます(${size} bytes)"; exit 1
-          fi
-          echo "ok: ${key} (${size} bytes, ${age_h}h ago)"
-
-      # 失敗したときの追加の通知先はここに足す(今は GitHub の通知のみ)
-      - name: Notify
-        if: failure()
-        run: echo "::error::バックアップの確認に失敗しました。サーバーの journalctl -u misskey-backup を確かめてください"
+          text="$(printf '⚠ 本番のバックアップが確認できませんでした。\n直るまで毎日この知らせを送ります。また、直るまで本番への反映は止まります。\n%s' "$RUN_URL")"
+          jq -n --arg i "$MISSKEY_ALERT_TOKEN" --arg text "$text" --arg to "$MISSKEY_ALERT_TO_USER_ID" \
+            '{i: $i, text: $text, visibility: "specified", visibleUserIds: [$to]}' \
+          | curl -fsS -m 30 -X POST -H 'Content-Type: application/json' --data @- https://misskey.kknt.net/api/notes/create > /dev/null
+          echo "notified on Misskey"
