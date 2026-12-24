@@ -56,7 +56,7 @@ export interface UseNoteElements {
 	clipButton?: Ref<HTMLElement | null>;
 }
 
-/** フッターの⭐ボタンで送るリアクション */
+/** フッターの⭐ボタンと、「いいねのみ」のノートで送るリアクション */
 export const STAR_REACTION = '⭐';
 
 export interface UseNoteOptions {
@@ -211,7 +211,7 @@ export function useNote(
 				if (users.length < 1 || els.reactButton!.value == null) return;
 				const { dispose } = os.popup(MkReactionsViewerDetails, {
 					showing,
-					reaction: '❤️',
+					reaction: STAR_REACTION,
 					users,
 					count: $appearNote.reactionCount,
 					anchorElement: els.reactButton!.value,
@@ -260,9 +260,9 @@ export function useNote(
 			if (props.mock) return;
 			misskeyApi('notes/reactions/create', {
 				noteId: appearNote.id,
-				reaction: '❤️',
+				reaction: STAR_REACTION,
 			}).then(() => {
-				noteEvents.emit(`reacted:${appearNote.id}`, { userId: $i!.id, reaction: '❤️' });
+				noteEvents.emit(`reacted:${appearNote.id}`, { userId: $i!.id, reaction: STAR_REACTION });
 			});
 			if (els.reactButton != null && els.reactButton.value != null && prefer.s.animation) {
 				const rect = els.reactButton.value.getBoundingClientRect();

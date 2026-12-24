@@ -134,7 +134,7 @@ describe('ReactionService', () => {
 	});
 
 	describe('create', () => {
-		test('ローカル限定カスタム絵文字はリモートノートへのリアクションでは⭐にフォールバックする', async () => {
+		function createServiceWithMocks() {
 			const inserted: Array<{ reaction: string }> = [];
 			const service = new ReactionService(
 				{ enableReactionsBuffering: false, enableChartsForRemoteUser: false, mediaSilencedHosts: [] } as never,
@@ -193,6 +193,12 @@ describe('ReactionService', () => {
 				{ update: vi.fn() } as never,
 			);
 
+			return { service, inserted };
+		}
+
+		test('ローカル限定カスタム絵文字はリモートノートへのリアクションでは⭐にフォールバックする', async () => {
+			const { service, inserted } = createServiceWithMocks();
+
 			await service.create(
 				{ id: 'local-user', host: null, isBot: false },
 				{
@@ -214,6 +220,39 @@ describe('ReactionService', () => {
 			);
 
 			assert.strictEqual(inserted[0].reaction, '⭐');
+		});
+
+		test.each([
+			{ reactionAcceptance: 'likeOnly', host: null, expected: '⭐' },
+			{ reactionAcceptance: 'likeOnly', host: 'remote.example', expected: '⭐' },
+			{ reactionAcceptance: 'likeOnlyForRemote', host: null, expected: '👍' },
+			{ reactionAcceptance: 'likeOnlyForRemote', host: 'remote.example', expected: '⭐' },
+			{ reactionAcceptance: 'nonSensitiveOnlyForLocalLikeOnlyForRemote', host: null, expected: '👍' },
+			{ reactionAcceptance: 'nonSensitiveOnlyForLocalLikeOnlyForRemote', host: 'remote.example', expected: '⭐' },
+		])('$reactionAcceptance のノートに host=$host のユーザーが👍を送ると $expected になる', async ({ reactionAcceptance, host, expected }) => {
+			const { service, inserted } = createServiceWithMocks();
+
+			await service.create(
+				{ id: 'reacter', host, isBot: false },
+				{
+					id: 'local-note',
+					userId: 'local-user',
+					userHost: null,
+					renoteId: null,
+					renote: null,
+					renoteUserHost: null,
+					reactionAcceptance,
+					reactionAndUserPairCache: [],
+					localOnly: false,
+					visibility: 'public',
+					replyId: null,
+					channelId: null,
+					visibleUserIds: [],
+				} as never,
+				'👍',
+			);
+
+			assert.strictEqual(inserted[0].reaction, expected);
 		});
 	});
 });
