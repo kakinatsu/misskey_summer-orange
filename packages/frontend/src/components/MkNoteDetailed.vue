@@ -652,8 +652,10 @@ const keymap = {
 	padding: 8px;
 	opacity: 0.7;
 
-	&:hover {
-		color: var(--MI_THEME-fgHighlighted);
+	@media (hover: hover) {
+		&:hover {
+			color: var(--MI_THEME-fgHighlighted);
+		}
 	}
 }
 

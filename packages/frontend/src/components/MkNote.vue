@@ -426,8 +426,11 @@ const keymap = {
 		z-index: 1;
 	}
 
-	&:hover > .article > .main > .footer > .footerButton {
-		color: var(--MI_THEME-fg);
+	// タッチ端末では最後に触ったノートに hover が残るので、hover できる端末だけで色を変える
+	@media (hover: hover) {
+		&:hover > .article > .main > .footer > .footerButton {
+			color: var(--MI_THEME-fg);
+		}
 	}
 
 	&.showActionsOnlyHover {
@@ -727,8 +730,10 @@ const keymap = {
 	padding: 8px;
 	color: color-mix(in srgb, var(--MI_THEME-panel), var(--MI_THEME-fg) 70%); // opacityなど不透明度で表現するとレンダリングパフォーマンスに影響するので通常の色の混合で代用
 
-	&:hover {
-		color: var(--MI_THEME-fgHighlighted);
+	@media (hover: hover) {
+		&:hover {
+			color: var(--MI_THEME-fgHighlighted);
+		}
 	}
 }
 
