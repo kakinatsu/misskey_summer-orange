@@ -180,7 +180,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<button
 						v-if="prefer.s.showStarReactionButtonInNoteFooter && appearNote.reactionAcceptance !== 'likeOnly'"
 						ref="starButton"
-						v-tooltip="i18n.ts.reactWithStar"
 						:class="$style.noteFooterButton"
 						class="_button"
 						:aria-label="i18n.ts.reactWithStar"
