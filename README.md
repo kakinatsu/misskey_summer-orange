@@ -11,6 +11,7 @@
 | 内容 | 主なファイル |
 |---|---|
 | ノートに⭐リアクションの1タップボタンを追加。設定で非表示にできる | `packages/frontend/src/components/MkNote.vue`, `MkNoteDetailed.vue`, `packages/frontend/src/composables/use-note.ts` |
+| ノート下のボタンを、数字の有無によらず等間隔に並べる。両端は本文の幅にそろえる | `packages/frontend/src/components/MkNote.vue`, `MkNoteDetailed.vue` |
 | リアクションの取り消し時に、常に確認を出す | `packages/frontend/src/composables/use-note.ts` |
 | 不正・空のリアクションのフォールバックを ❤ から ⭐ に変更 | `packages/backend/src/core/ReactionService.ts` |
 
