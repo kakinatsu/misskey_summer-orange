@@ -126,7 +126,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<MkA :to="`/notes/${appearNote.id}/reactions`" :class="[$style.reactionOmitted]">{{ i18n.ts.more }}</MkA>
 				</template>
 			</MkReactionsViewer>
-			<footer :class="[$style.footer, { [$style.withStarButton]: prefer.s.showStarReactionButtonInNoteFooter }]">
+			<footer :class="$style.footer">
 				<button :class="$style.footerButton" class="_button" @click="reply()">
 					<i class="ti ti-arrow-back-up"></i>
 					<p v-if="appearNote.repliesCount > 0" :class="$style.footerButtonCount">{{ number(appearNote.repliesCount) }}</p>
@@ -149,12 +149,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<i v-else-if="$appearNote.myReaction != null" class="ti ti-minus" style="color: var(--MI_THEME-accent);"></i>
 					<i v-else-if="appearNote.reactionAcceptance === 'likeOnly'" class="ti ti-heart"></i>
 					<i v-else class="ti ti-plus"></i>
-					<p v-if="(appearNote.reactionAcceptance === 'likeOnly' || prefer.s.showReactionsCount) && $appearNote.reactionCount > 0" :class="$style.footerButtonCount">{{ number($appearNote.reactionCount) }}</p>
+					<p v-if="(appearNote.reactionAcceptance === 'likeOnly' || prefer.s.showReactionsCount) && $appearNote.reactionCount > 0" :class="$style.footerButtonCount" :style="$appearNote.myReaction != null ? { color: appearNote.reactionAcceptance === 'likeOnly' ? 'var(--MI_THEME-love)' : 'var(--MI_THEME-accent)' } : undefined">{{ number($appearNote.reactionCount) }}</p>
 				</button>
 				<button
 					v-if="prefer.s.showStarReactionButtonInNoteFooter && appearNote.reactionAcceptance !== 'likeOnly' && !mock"
 					ref="starButton"
-					v-tooltip="i18n.ts.reactWithStar"
 					:class="$style.footerButton"
 					class="_button"
 					:aria-label="i18n.ts.reactWithStar"
@@ -426,8 +425,11 @@ const keymap = {
 		z-index: 1;
 	}
 
-	&:hover > .article > .main > .footer > .footerButton {
-		color: var(--MI_THEME-fg);
+	// タッチ端末では最後に触ったノートに hover が残るので、hover できる端末だけで色を変える
+	@media (hover: hover) {
+		&:hover > .article > .main > .footer > .footerButton {
+			color: var(--MI_THEME-fg);
+		}
 	}
 
 	&.showActionsOnlyHover {
@@ -445,10 +447,6 @@ const keymap = {
 
 		.footerButton {
 			font-size: 90%;
-
-			&:not(:last-child) {
-				margin-right: 0;
-			}
 		}
 	}
 
@@ -698,17 +696,43 @@ const keymap = {
 	margin-bottom: -14px;
 }
 
+/*
+ * 数字の有無や桁数でアイコンの間隔が変わらないよう、最後のボタン以外に同じ幅の列を割り当てる。
+ * 左右の負の margin はボタンの padding を打ち消し、両端のアイコンを本文の幅にそろえるためのもの。
+ */
+.root:not(.showActionsOnlyHover) .footer {
+	display: grid;
+	grid-auto-flow: column;
+	align-items: start;
+	margin-inline: -8px;
+
+	@for $count from 4 through 6 {
+		&:has(> .footerButton:nth-child(#{$count}):last-child) {
+			grid-template-columns: repeat($count - 1, minmax(min-content, 1fr)) auto;
+		}
+	}
+
+	.footerButton {
+		justify-self: start;
+		text-align: start;
+	}
+
+	// 列に収まらない桁数のときは、隣のボタンを押し出さずにアイコンの下へ折り返す
+	.footerButtonCount {
+		display: inline-block;
+		margin: 0 -8px 0 4px;
+	}
+}
+
 .footerButton {
 	margin: 0;
 	padding: 8px;
 	color: color-mix(in srgb, var(--MI_THEME-panel), var(--MI_THEME-fg) 70%); // opacityなど不透明度で表現するとレンダリングパフォーマンスに影響するので通常の色の混合で代用
 
-	&:not(:last-child) {
-		margin-right: 28px;
-	}
-
-	&:hover {
-		color: var(--MI_THEME-fgHighlighted);
+	@media (hover: hover) {
+		&:hover {
+			color: var(--MI_THEME-fgHighlighted);
+		}
 	}
 }
 
@@ -785,38 +809,7 @@ const keymap = {
 	}
 }
 
-@container (max-width: 400px) {
-	.root:not(.showActionsOnlyHover) {
-		.footerButton {
-			&:not(:last-child) {
-				margin-right: 18px;
-			}
-		}
-	}
-}
-
-/* ⭐ボタンの分だけボタンが増えるので、狭い画面で折り返さないよう幅に合わせて間隔を詰める */
-@container (max-width: 400px) {
-	.root:not(.showActionsOnlyHover) .withStarButton {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-
-		.footerButton:not(:last-child) {
-			margin-right: 0;
-		}
-	}
-}
-
 @container (max-width: 350px) {
-	.root:not(.showActionsOnlyHover) {
-		.footerButton {
-			&:not(:last-child) {
-				margin-right: 12px;
-			}
-		}
-	}
-
 	.colorBar {
 		top: 6px;
 		left: 6px;
@@ -829,14 +822,6 @@ const keymap = {
 	.avatar {
 		width: 44px;
 		height: 44px;
-	}
-
-	.root:not(.showActionsOnlyHover) {
-		.footerButton {
-			&:not(:last-child) {
-				margin-right: 8px;
-			}
-		}
 	}
 }
 
