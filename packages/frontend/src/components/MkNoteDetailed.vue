@@ -130,7 +130,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</div>
 				<MkA v-if="appearNote.channel && !inChannel" :class="$style.channel" :to="`/channels/${appearNote.channel.id}`"><i class="ti ti-device-tv"></i> {{ appearNote.channel.name }}</MkA>
 			</div>
-			<footer :class="{ [$style.withStarButton]: prefer.s.showStarReactionButtonInNoteFooter }">
+			<footer>
 				<div :class="$style.noteFooterInfo">
 					<MkA :to="notePage(appearNote)">
 						<MkTime :time="appearNote.createdAt" mode="detail" colored/>
@@ -152,49 +152,51 @@ SPDX-License-Identifier: AGPL-3.0-only
 					:myReaction="$appearNote.myReaction"
 					:noteId="appearNote.id"
 				/>
-				<button class="_button" :class="$style.noteFooterButton" @click="reply()">
-					<i class="ti ti-arrow-back-up"></i>
-					<p v-if="appearNote.repliesCount > 0" :class="$style.noteFooterButtonCount">{{ number(appearNote.repliesCount) }}</p>
-				</button>
-				<button
-					v-if="canRenote"
-					ref="renoteButton"
-					class="_button"
-					:class="$style.noteFooterButton"
-					@mousedown.prevent="renote()"
-				>
-					<i class="ti ti-repeat"></i>
-					<p v-if="appearNote.renoteCount > 0" :class="$style.noteFooterButtonCount">{{ number(appearNote.renoteCount) }}</p>
-				</button>
-				<button v-else class="_button" :class="$style.noteFooterButton" disabled>
-					<i class="ti ti-ban"></i>
-				</button>
-				<button ref="reactButton" :class="$style.noteFooterButton" class="_button" @click="toggleReact()">
-					<i v-if="appearNote.reactionAcceptance === 'likeOnly' && $appearNote.myReaction != null" class="ti ti-heart-filled" style="color: var(--MI_THEME-love);"></i>
-					<i v-else-if="$appearNote.myReaction != null" class="ti ti-minus" style="color: var(--MI_THEME-accent);"></i>
-					<i v-else-if="appearNote.reactionAcceptance === 'likeOnly'" class="ti ti-heart"></i>
-					<i v-else class="ti ti-plus"></i>
-					<p v-if="(appearNote.reactionAcceptance === 'likeOnly' || prefer.s.showReactionsCount) && $appearNote.reactionCount > 0" :class="$style.noteFooterButtonCount">{{ number($appearNote.reactionCount) }}</p>
-				</button>
-				<button
-					v-if="prefer.s.showStarReactionButtonInNoteFooter && appearNote.reactionAcceptance !== 'likeOnly'"
-					ref="starButton"
-					v-tooltip="i18n.ts.reactWithStar"
-					:class="$style.noteFooterButton"
-					class="_button"
-					:aria-label="i18n.ts.reactWithStar"
-					:aria-pressed="$appearNote.myReaction === STAR_REACTION"
-					@click="toggleStarReact()"
-				>
-					<i v-if="$appearNote.myReaction === STAR_REACTION" class="ti ti-star-filled" style="color: var(--MI_THEME-accent);"></i>
-					<i v-else class="ti ti-star"></i>
-				</button>
-				<button v-if="prefer.s.showClipButtonInNoteFooter" ref="clipButton" class="_button" :class="$style.noteFooterButton" @mousedown.prevent="clip()">
-					<i class="ti ti-paperclip"></i>
-				</button>
-				<button ref="menuButton" class="_button" :class="$style.noteFooterButton" @mousedown.prevent="showMenu()">
-					<i class="ti ti-dots"></i>
-				</button>
+				<div :class="$style.noteFooterButtons">
+					<button class="_button" :class="$style.noteFooterButton" @click="reply()">
+						<i class="ti ti-arrow-back-up"></i>
+						<p v-if="appearNote.repliesCount > 0" :class="$style.noteFooterButtonCount">{{ number(appearNote.repliesCount) }}</p>
+					</button>
+					<button
+						v-if="canRenote"
+						ref="renoteButton"
+						class="_button"
+						:class="$style.noteFooterButton"
+						@mousedown.prevent="renote()"
+					>
+						<i class="ti ti-repeat"></i>
+						<p v-if="appearNote.renoteCount > 0" :class="$style.noteFooterButtonCount">{{ number(appearNote.renoteCount) }}</p>
+					</button>
+					<button v-else class="_button" :class="$style.noteFooterButton" disabled>
+						<i class="ti ti-ban"></i>
+					</button>
+					<button ref="reactButton" :class="$style.noteFooterButton" class="_button" @click="toggleReact()">
+						<i v-if="appearNote.reactionAcceptance === 'likeOnly' && $appearNote.myReaction != null" class="ti ti-heart-filled" style="color: var(--MI_THEME-love);"></i>
+						<i v-else-if="$appearNote.myReaction != null" class="ti ti-minus" style="color: var(--MI_THEME-accent);"></i>
+						<i v-else-if="appearNote.reactionAcceptance === 'likeOnly'" class="ti ti-heart"></i>
+						<i v-else class="ti ti-plus"></i>
+						<p v-if="(appearNote.reactionAcceptance === 'likeOnly' || prefer.s.showReactionsCount) && $appearNote.reactionCount > 0" :class="$style.noteFooterButtonCount">{{ number($appearNote.reactionCount) }}</p>
+					</button>
+					<button
+						v-if="prefer.s.showStarReactionButtonInNoteFooter && appearNote.reactionAcceptance !== 'likeOnly'"
+						ref="starButton"
+						v-tooltip="i18n.ts.reactWithStar"
+						:class="$style.noteFooterButton"
+						class="_button"
+						:aria-label="i18n.ts.reactWithStar"
+						:aria-pressed="$appearNote.myReaction === STAR_REACTION"
+						@click="toggleStarReact()"
+					>
+						<i v-if="$appearNote.myReaction === STAR_REACTION" class="ti ti-star-filled" style="color: var(--MI_THEME-accent);"></i>
+						<i v-else class="ti ti-star"></i>
+					</button>
+					<button v-if="prefer.s.showClipButtonInNoteFooter" ref="clipButton" class="_button" :class="$style.noteFooterButton" @mousedown.prevent="clip()">
+						<i class="ti ti-paperclip"></i>
+					</button>
+					<button ref="menuButton" class="_button" :class="$style.noteFooterButton" @mousedown.prevent="showMenu()">
+						<i class="ti ti-dots"></i>
+					</button>
+				</div>
 			</footer>
 		</article>
 		<div :class="$style.tabs">
@@ -629,14 +631,26 @@ const keymap = {
 	font-size: 0.9em;
 }
 
+/* 列の割り当て方は MkNote の .footer と同じ */
+.noteFooterButtons {
+	display: grid;
+	grid-auto-flow: column;
+	align-items: start;
+	margin-inline: -8px;
+
+	@for $count from 4 through 6 {
+		&:has(> .noteFooterButton:nth-child(#{$count}):last-child) {
+			grid-template-columns: repeat($count - 1, minmax(min-content, 1fr)) auto;
+		}
+	}
+}
+
 .noteFooterButton {
+	justify-self: start;
+	text-align: start;
 	margin: 0;
 	padding: 8px;
 	opacity: 0.7;
-
-	&:not(:last-child) {
-		margin-right: 28px;
-	}
 
 	&:hover {
 		color: var(--MI_THEME-fgHighlighted);
@@ -644,8 +658,8 @@ const keymap = {
 }
 
 .noteFooterButtonCount {
-	display: inline;
-	margin: 0 0 0 8px;
+	display: inline-block;
+	margin: 0 -8px 0 4px;
 	opacity: 0.7;
 
 	&.reacted {
@@ -720,21 +734,6 @@ const keymap = {
 	}
 }
 
-@container (max-width: 350px) {
-	.noteFooterButton {
-		&:not(:last-child) {
-			margin-right: 18px;
-		}
-	}
-}
-
-/* ⭐ボタンの分だけボタンが増えるので、狭い画面で折り返さないよう間隔を詰める */
-@container (max-width: 400px) {
-	.withStarButton .noteFooterButton:not(:last-child) {
-		margin-right: 10px;
-	}
-}
-
 @container (max-width: 300px) {
 	.root {
 		font-size: 0.825em;
@@ -743,12 +742,6 @@ const keymap = {
 	.noteHeaderAvatar {
 		width: 50px;
 		height: 50px;
-	}
-
-	.noteFooterButton {
-		&:not(:last-child) {
-			margin-right: 12px;
-		}
 	}
 }
 
