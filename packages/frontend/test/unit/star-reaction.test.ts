@@ -180,4 +180,23 @@ describe('「いいねのみ」のノートのリアクションボタン', () =
 		expect($appearNote.myReaction).toBe('❤');
 		expect($appearNote.reactionCount).toBe(1);
 	});
+
+	test('リアクション前の確認が有効なら、確認してから送る', async () => {
+		preferState.confirmOnReact = true;
+		const { react, $appearNote } = setup(null, 'likeOnly');
+		await react();
+		await vi.waitFor(() => expect($appearNote.myReaction).toBe('⭐'));
+		expect(os.confirm).toHaveBeenCalledTimes(1);
+		expect(calls()).toEqual([['notes/reactions/create', { noteId: 'note1', reaction: '⭐' }]]);
+	});
+
+	test('リアクション前の確認をキャンセルしたら送らない', async () => {
+		preferState.confirmOnReact = true;
+		vi.mocked(os.confirm).mockResolvedValueOnce({ canceled: true });
+		const { react, $appearNote } = setup(null, 'likeOnly');
+		await react();
+		expect(os.confirm).toHaveBeenCalledTimes(1);
+		expect(calls()).toEqual([]);
+		expect($appearNote.myReaction).toBeNull();
+	});
 });
