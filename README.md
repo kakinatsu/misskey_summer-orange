@@ -14,6 +14,7 @@
 | ノート下のボタンを、数字の有無によらず等間隔に並べる。両端は本文の幅にそろえる | `packages/frontend/src/components/MkNote.vue`, `MkNoteDetailed.vue` |
 | リアクションの取り消し時に、常に確認を出す | `packages/frontend/src/composables/use-note.ts` |
 | 不正・空のリアクションのフォールバックを ❤ から ⭐ に変更 | `packages/backend/src/core/ReactionService.ts` |
+| 「いいねのみ」のノートに付くリアクションと、「リモートはいいねのみ」のノートに連合先から届くリアクションを、❤ から ⭐ に変更。アイコンも星にする | `packages/backend/src/core/ReactionService.ts`, `packages/frontend/src/composables/use-note.ts`, `packages/frontend/src/components/MkNote.vue`, `MkNoteDetailed.vue`, `MkNotification.vue`, `MkPostForm.vue`, `packages/frontend-embed/src/components/EmNote.vue`, `EmNoteDetailed.vue` |
 
 取り消しに確認を付けているのは、取り消しと付け直しが連合先のサーバーにも届くためです。
 

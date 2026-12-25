@@ -256,6 +256,8 @@ export function useNote(
 		showMovedDialog();
 
 		if (appearNote.reactionAcceptance === 'likeOnly') {
+			// ショートカットキーなどはtoggleReactを通らない。以前の❤が確認なしで⭐に置き換わり、連合先に取り消しと付け直しが届くのを防ぐ
+			if ($appearNote.myReaction != null) return;
 			sound.playMisskeySfx('reaction');
 			if (props.mock) return;
 			misskeyApi('notes/reactions/create', {

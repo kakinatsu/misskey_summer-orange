@@ -172,4 +172,12 @@ describe('「いいねのみ」のノートのリアクションボタン', () =
 		expect(os.confirm).toHaveBeenCalledTimes(1);
 		expect(calls()).toEqual([['notes/reactions/delete', { noteId: 'note1' }]]);
 	});
+
+	test('以前の❤が付いているとき、ショートカットキーなどから確認なしで置き換えない', async () => {
+		const { react, $appearNote } = setup('❤', 'likeOnly');
+		await react();
+		expect(calls()).toEqual([]);
+		expect($appearNote.myReaction).toBe('❤');
+		expect($appearNote.reactionCount).toBe(1);
+	});
 });
