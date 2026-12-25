@@ -1,0 +1,11 @@
+# summer-orange 独自: 毎日 4:30 JST に misskey-backup.service を動かす(配置先: /etc/systemd/system/)
+[Unit]
+Description=Run Misskey daily backup
+
+[Timer]
+OnCalendar=*-*-* 04:30:00 Asia/Tokyo
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

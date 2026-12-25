@@ -9,6 +9,7 @@
 3. そのイメージをテスト環境で起動して確認する。
 4. Actions 画面の `so: Deploy to production` で「Run workflow」を押し、ブランチ `main`・タグ名を指定して実行する。
 5. `resolve` ジョブがタグからイメージの digest を確定し、サマリーに表示する。
+   あわせて、R2 の日次バックアップが新しいかを確かめ、古ければ止まる。緊急の修正・戻しでどうしても通したいときだけ、`skip_backup_check_reason` に理由を書いて実行する([backup/README.md](../backup/README.md))。
 6. `deploy` ジョブが本番の `deploy` ユーザーへ SSH し、`/opt/misskey/deploy.sh` が次を行う。
    - DB を `/var/backups/misskey/` にバックアップ(直近7本を保持)
    - `/opt/misskey/.env` の `MISSKEY_IMAGE` を差し替えて `docker compose up -d web`

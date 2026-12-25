@@ -1,6 +1,9 @@
 # summer-orange 独自: 本番にデプロイする
 # - テスト環境で確認したタグ(<版>+so.<N>)を指定して、Actions 画面から手動で実行する
 # - resolve ジョブでそのタグのイメージの digest を確定する
+# - resolve ジョブで、R2 の日次バックアップが新しいかも確かめる(BACKUP_CHECK_ENABLED が 'true' のとき)。古ければ止まる
+#   緊急の修正・前の版への戻しで止めたくないときだけ、skip_backup_check_reason に理由を書いて実行する。理由はサマリーに残る
+#   (その場合も、deploy.sh が反映直前のダンプをサーバー上には取る)
 # - deploy ジョブは本番の deploy ユーザーに SSH し、サーバー側の /opt/misskey/deploy.sh だけを実行する
 #   (鍵は authorized_keys の強制コマンドでそのスクリプトに限定されている。so/deploy/README.md 参照)
 name: "so: Deploy to production"
@@ -12,6 +15,11 @@ on:
         description: 'デプロイするタグ(例: 2026.12.0+so.2)'
         required: true
         type: string
+      skip_backup_check_reason:
+        description: '空のままにする。バックアップが古くても反映したいとき(緊急の修正・戻し)だけ、その理由を書く'
+        required: false
+        type: string
+        default: ''
 
 concurrency:
   group: so-deploy
@@ -32,6 +40,33 @@ jobs:
       version: ${{ steps.r.outputs.version }}
       image: ${{ steps.r.outputs.image }}
     steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7.0.1
+
+      - name: Check backup freshness
+        if: vars.BACKUP_CHECK_ENABLED == 'true' && inputs.skip_backup_check_reason == ''
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_READ_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_READ_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_BACKUP_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BACKUP_BUCKET }}
+        run: so/backup/check-latest.sh
+
+      - name: Note skipped backup check
+        if: vars.BACKUP_CHECK_ENABLED == 'true' && inputs.skip_backup_check_reason != ''
+        env:
+          REASON: ${{ inputs.skip_backup_check_reason }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "::warning::バックアップの確認を飛ばして反映します。理由: ${REASON}"
+          {
+            echo "## バックアップの確認を飛ばした"
+            echo ""
+            echo "- 実行者: ${ACTOR}"
+            echo "- 理由: ${REASON}"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Resolve tag and image digest
         id: r
         env:
