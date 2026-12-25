@@ -312,7 +312,7 @@ describe('Note', () => {
 				await bob.client.request('notes/reactions/create', { noteId: noteInB.id, reaction: `:${emoji.name}:` });
 
 				const reactions = await waitForReactions(note.id, 1);
-				strictEqual(reactions[0].type, '❤');
+				strictEqual(reactions[0].type, '⭐');
 			});
 
 			/**

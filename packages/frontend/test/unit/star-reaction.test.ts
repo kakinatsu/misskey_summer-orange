@@ -11,6 +11,7 @@ import { misskeyApi } from '@/utility/misskey-api.js';
 import * as os from '@/os.js';
 import { useNote } from '@/composables/use-note.js';
 import { noteEvents } from '@/composables/use-note-capture.js';
+import { reactionPicker } from '@/utility/reaction-picker.js';
 import { preferState } from '../setup.unit.js';
 
 vi.mock('@/i.js', () => ({ $i: { id: 'me', policies: {}, mutedWords: [], hardMutedWords: [] }, iAmModerator: false, iAmAdmin: false }));
@@ -22,7 +23,7 @@ vi.mock('@/os.js', () => ({ confirm: vi.fn(async () => ({ canceled: false })), p
 vi.mock('@/utility/get-note-menu.js', () => ({}));
 vi.mock('@/utility/reaction-picker.js', () => ({ reactionPicker: { show: vi.fn() } }));
 
-function setup(myReaction: string | null) {
+function setup(myReaction: string | null, reactionAcceptance: Misskey.entities.Note['reactionAcceptance'] = null) {
 	const note = {
 		id: 'note1',
 		createdAt: '2026-01-01T00:00:00.000Z',
@@ -30,7 +31,7 @@ function setup(myReaction: string | null) {
 		user: { id: 'other', username: 'other', host: null },
 		text: 'test',
 		visibility: 'public',
-		reactionAcceptance: null,
+		reactionAcceptance,
 		reactions: myReaction == null ? {} : { [myReaction]: 1 },
 		reactionEmojis: {},
 		reactionCount: myReaction == null ? 0 : 1,
@@ -143,5 +144,59 @@ describe('⭐リアクションボタン', () => {
 		const { toggleStarReact } = setup(null);
 		await Promise.all([toggleStarReact(), toggleStarReact()]);
 		expect(calls()).toHaveLength(1);
+	});
+});
+
+describe('「いいねのみ」のノートのリアクションボタン', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		preferState.confirmOnReact = false;
+	});
+
+	afterEach(() => {
+		cleanup();
+	});
+
+	test('絵文字ピッカーを開かずに⭐を送る', async () => {
+		const { toggleReact, $appearNote } = setup(null, 'likeOnly');
+		toggleReact();
+		await vi.waitFor(() => expect($appearNote.myReaction).toBe('⭐'));
+		expect(reactionPicker.show).not.toHaveBeenCalled();
+		expect(calls()).toEqual([['notes/reactions/create', { noteId: 'note1', reaction: '⭐' }]]);
+	});
+
+	test.each(['⭐', '❤'])('%s を送信済みなら確認のうえ取り消す', async (reaction) => {
+		const { toggleReact, $appearNote } = setup(reaction, 'likeOnly');
+		toggleReact();
+		await vi.waitFor(() => expect($appearNote.myReaction).toBeNull());
+		expect(os.confirm).toHaveBeenCalledTimes(1);
+		expect(calls()).toEqual([['notes/reactions/delete', { noteId: 'note1' }]]);
+	});
+
+	test('以前の❤が付いているとき、ショートカットキーなどから確認なしで置き換えない', async () => {
+		const { react, $appearNote } = setup('❤', 'likeOnly');
+		await react();
+		expect(calls()).toEqual([]);
+		expect($appearNote.myReaction).toBe('❤');
+		expect($appearNote.reactionCount).toBe(1);
+	});
+
+	test('リアクション前の確認が有効なら、確認してから送る', async () => {
+		preferState.confirmOnReact = true;
+		const { react, $appearNote } = setup(null, 'likeOnly');
+		await react();
+		await vi.waitFor(() => expect($appearNote.myReaction).toBe('⭐'));
+		expect(os.confirm).toHaveBeenCalledTimes(1);
+		expect(calls()).toEqual([['notes/reactions/create', { noteId: 'note1', reaction: '⭐' }]]);
+	});
+
+	test('リアクション前の確認をキャンセルしたら送らない', async () => {
+		preferState.confirmOnReact = true;
+		vi.mocked(os.confirm).mockResolvedValueOnce({ canceled: true });
+		const { react, $appearNote } = setup(null, 'likeOnly');
+		await react();
+		expect(os.confirm).toHaveBeenCalledTimes(1);
+		expect(calls()).toEqual([]);
+		expect($appearNote.myReaction).toBeNull();
 	});
 });

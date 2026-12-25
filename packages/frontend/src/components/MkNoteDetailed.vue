@@ -171,11 +171,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 						<i class="ti ti-ban"></i>
 					</button>
 					<button ref="reactButton" :class="$style.noteFooterButton" class="_button" @click="toggleReact()">
-						<i v-if="appearNote.reactionAcceptance === 'likeOnly' && $appearNote.myReaction != null" class="ti ti-heart-filled" style="color: var(--MI_THEME-love);"></i>
+						<i v-if="appearNote.reactionAcceptance === 'likeOnly' && $appearNote.myReaction != null" class="ti ti-star-filled" style="color: var(--MI_THEME-accent);"></i>
 						<i v-else-if="$appearNote.myReaction != null" class="ti ti-minus" style="color: var(--MI_THEME-accent);"></i>
-						<i v-else-if="appearNote.reactionAcceptance === 'likeOnly'" class="ti ti-heart"></i>
+						<i v-else-if="appearNote.reactionAcceptance === 'likeOnly'" class="ti ti-star"></i>
 						<i v-else class="ti ti-plus"></i>
-						<p v-if="(appearNote.reactionAcceptance === 'likeOnly' || prefer.s.showReactionsCount) && $appearNote.reactionCount > 0" :class="[$style.noteFooterButtonCount, { [$style.reacted]: $appearNote.myReaction != null }]" :style="$appearNote.myReaction != null ? { color: appearNote.reactionAcceptance === 'likeOnly' ? 'var(--MI_THEME-love)' : 'var(--MI_THEME-accent)' } : undefined">{{ number($appearNote.reactionCount) }}</p>
+						<p v-if="(appearNote.reactionAcceptance === 'likeOnly' || prefer.s.showReactionsCount) && $appearNote.reactionCount > 0" :class="[$style.noteFooterButtonCount, { [$style.reacted]: $appearNote.myReaction != null }]" :style="$appearNote.myReaction != null ? { color: 'var(--MI_THEME-accent)' } : undefined">{{ number($appearNote.reactionCount) }}</p>
 					</button>
 					<button
 						v-if="prefer.s.showStarReactionButtonInNoteFooter && appearNote.reactionAcceptance !== 'likeOnly'"
