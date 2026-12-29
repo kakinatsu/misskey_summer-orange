@@ -5,7 +5,7 @@
 
 import { Inject, Injectable } from '@nestjs/common';
 import { DI } from '@/di-symbols.js';
-import type { PollVotesRepository, NotesRepository } from '@/models/_.js';
+import type { PollVotesRepository, PollsRepository, NotesRepository } from '@/models/_.js';
 import type Logger from '@/logger.js';
 import { CacheService } from '@/core/CacheService.js';
 import { NotificationService } from '@/core/NotificationService.js';
@@ -22,6 +22,9 @@ export class EndedPollNotificationProcessorService {
 		@Inject(DI.notesRepository)
 		private notesRepository: NotesRepository,
 
+		@Inject(DI.pollsRepository)
+		private pollsRepository: PollsRepository,
+
 		@Inject(DI.pollVotesRepository)
 		private pollVotesRepository: PollVotesRepository,
 
@@ -36,6 +39,15 @@ export class EndedPollNotificationProcessorService {
 	public async process(job: Bull.Job<EndedPollNotificationJobData>): Promise<void> {
 		const note = await this.notesRepository.findOneBy({ id: job.data.noteId });
 		if (note == null || !note.hasPoll) {
+			return;
+		}
+
+		// 編集で終了日時が変わっていたら、新しい日時の予約に任せる
+		const poll = await this.pollsRepository.findOneBy({ noteId: note.id });
+		if (poll?.expiresAt == null) return;
+		if (job.data.expiresAt != null) {
+			if (poll.expiresAt.toISOString() !== job.data.expiresAt) return;
+		} else if (poll.expiresAt.getTime() > Date.now() + (1000 * 60)) { // expiresAt を持たない、以前のバージョンで作られた予約
 			return;
 		}
 

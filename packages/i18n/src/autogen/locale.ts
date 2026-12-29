@@ -11044,6 +11044,10 @@ export interface Locale extends ILocale {
          */
         "scheduledNotePostFailed": string;
         /**
+         * リノートした投稿が編集されました
+         */
+        "renotedNoteEdited": string;
+        /**
          * 新しい投稿
          */
         "newNote": string;
@@ -11164,6 +11168,10 @@ export interface Locale extends ILocale {
              * 予約投稿が失敗した
              */
             "scheduledNotePostFailed": string;
+            /**
+             * リノート・引用した投稿が編集された
+             */
+            "renotedNoteEdited": string;
             /**
              * フォロー申請を受け取った
              */
@@ -13508,5 +13516,19 @@ export interface Locale extends ILocale {
          * MFM
          */
         "mfm": string;
+    };
+    "_noteRevisions": {
+        /**
+         * 編集前の投稿
+         */
+        "title": string;
+        /**
+         * 編集日時: {date}
+         */
+        "editedAt": ParameterizedString<"date">;
+        /**
+         * このサーバーに届く前に編集されていたため、最初の投稿は表示できません。
+         */
+        "olderIsUnavailable": string;
     };
 }

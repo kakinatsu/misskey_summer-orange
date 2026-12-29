@@ -256,6 +256,11 @@ export const packedNoteSchema = {
 			type: 'number',
 			optional: true, nullable: false,
 		},
+		editedAt: {
+			type: 'string',
+			optional: true, nullable: false,
+			format: 'date-time',
+		},
 		hasPoll: {
 			type: 'boolean',
 			optional: true, nullable: false,

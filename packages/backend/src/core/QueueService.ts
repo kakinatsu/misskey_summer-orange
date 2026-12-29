@@ -8,6 +8,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { MetricsTime, type JobType } from 'bullmq';
 import type { IActivity } from '@/core/activitypub/type.js';
 import type { MiDriveFile } from '@/models/DriveFile.js';
+import type { MiNote } from '@/models/Note.js';
 import type { MiAnnouncement } from '@/models/Announcement.js';
 import type { MiWebhook, WebhookEventTypes } from '@/models/Webhook.js';
 import type { MiSystemWebhook, SystemWebhookEventType } from '@/models/SystemWebhook.js';
@@ -142,6 +143,28 @@ export class QueueService {
 					this.systemQueue.removeJobScheduler(scheduler.key);
 				}
 			}
+		});
+	}
+
+	/**
+	 * アンケートの終了通知を予約する。同じ終了日時の予約がすでにあれば何もしない
+	 */
+	@bindThis
+	public scheduleEndedPollNotification(noteId: MiNote['id'], expiresAt: Date) {
+		return this.endedPollNotificationQueue.add(noteId, {
+			noteId,
+			expiresAt: expiresAt.toISOString(),
+		}, {
+			jobId: `${noteId}-${expiresAt.getTime()}`,
+			delay: expiresAt.getTime() - Date.now(),
+			removeOnComplete: {
+				age: 3600 * 24 * 7, // keep up to 7 days
+				count: 30,
+			},
+			removeOnFail: {
+				age: 3600 * 24 * 7, // keep up to 7 days
+				count: 100,
+			},
 		});
 	}
 

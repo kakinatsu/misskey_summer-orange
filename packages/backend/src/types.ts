@@ -14,6 +14,7 @@
  * pollEnded - 自分のアンケートもしくは自分が投票したアンケートが終了した
  * scheduledNotePosted - 予約したノートが投稿された
  * scheduledNotePostFailed - 予約したノートの投稿に失敗した
+ * renotedNoteEdited - 自分がRenoteまたは引用した投稿が編集された
  * receiveFollowRequest - フォローリクエストされた
  * followRequestAccepted - 自分の送ったフォローリクエストが承認された
  * roleAssigned - ロールが付与された
@@ -36,6 +37,7 @@ export const notificationTypes = [
 	'pollEnded',
 	'scheduledNotePosted',
 	'scheduledNotePostFailed',
+	'renotedNoteEdited',
 	'receiveFollowRequest',
 	'followRequestAccepted',
 	'roleAssigned',

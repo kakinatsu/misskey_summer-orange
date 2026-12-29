@@ -27,6 +27,7 @@ export const notificationTypes = [
 	'pollEnded',
 	'scheduledNotePosted',
 	'scheduledNotePostFailed',
+	'renotedNoteEdited',
 	'receiveFollowRequest',
 	'followRequestAccepted',
 	'app',

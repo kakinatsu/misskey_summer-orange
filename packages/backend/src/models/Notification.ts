@@ -62,6 +62,12 @@ export type MiNotification = {
 	notifierId: MiUser['id'];
 	noteId: MiNote['id'];
 } | {
+	type: 'renotedNoteEdited';
+	id: string;
+	createdAt: string;
+	notifierId: MiUser['id'];
+	noteId: MiNote['id'];
+} | {
 	type: 'scheduledNotePosted';
 	id: string;
 	createdAt: string;

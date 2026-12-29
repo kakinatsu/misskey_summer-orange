@@ -37,7 +37,7 @@ import { ApDbResolverService } from './ApDbResolverService.js';
 import { ApResolverService } from './ApResolverService.js';
 import { ApAudienceService } from './ApAudienceService.js';
 import { ApPersonService } from './models/ApPersonService.js';
-import { ApQuestionService } from './models/ApQuestionService.js';
+import { ApNoteUpdateService } from './models/ApNoteUpdateService.js';
 import type { Resolver } from './ApResolverService.js';
 import type { IAccept, IAdd, IAnnounce, IBlock, ICreate, IDelete, IFlag, IFollow, ILike, IObject, IReject, IRemove, IUndo, IUpdate, IMove, IPost } from './type.js';
 
@@ -84,7 +84,7 @@ export class ApInboxService {
 		private apLoggerService: ApLoggerService,
 		private apNoteService: ApNoteService,
 		private apPersonService: ApPersonService,
-		private apQuestionService: ApQuestionService,
+		private apNoteUpdateService: ApNoteUpdateService,
 		private queueService: QueueService,
 		private globalEventService: GlobalEventService,
 	) {
@@ -808,9 +808,12 @@ export class ApInboxService {
 		if (isActor(object)) {
 			await this.apPersonService.updatePerson(actor.uri, resolver, object);
 			return 'ok: Person updated';
-		} else if (getApType(object) === 'Question') {
-			await this.apQuestionService.updateQuestion(object, actor, resolver).catch(err => console.error(err));
-			return 'ok: Question updated';
+		} else if (isPost(object)) {
+			// copy audiences between activity <=> object.
+			object.to = unique(concat([toArray(activity.to), toArray(object.to)]));
+			object.cc = unique(concat([toArray(activity.cc), toArray(object.cc)]));
+
+			return await this.apNoteUpdateService.updateNote(object, actor, resolver);
 		} else {
 			return `skip: Unknown type: ${getApType(object)}`;
 		}

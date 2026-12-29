@@ -200,6 +200,13 @@ export class MiNote {
 	})
 	public hasPoll: boolean;
 
+	// 本家が編集機能を再び入れたときに衝突しないよう、updatedAt という名前は避けている
+	@Column('timestamp with time zone', {
+		nullable: true,
+		comment: 'The date when the remote author last edited the note. it will be null when the note has not been edited.',
+	})
+	public remoteEditedAt: Date | null;
+
 	@Index()
 	@Column({
 		...id(),

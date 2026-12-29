@@ -17,6 +17,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<EmA :to="notePage(note)">
 			<EmTime :time="note.createdAt" colored/>
 		</EmA>
+		<span v-if="note.editedAt != null" style="margin-left: 0.5em;" :title="dateTimeFormat.format(new Date(note.editedAt))">{{ i18n.ts.edited }}</span>
 		<span v-if="note.visibility !== 'public'" style="margin-left: 0.5em;">
 			<i v-if="note.visibility === 'home'" class="ti ti-home"></i>
 			<i v-else-if="note.visibility === 'followers'" class="ti ti-lock"></i>
@@ -33,6 +34,8 @@ import { } from 'vue';
 import * as Misskey from 'misskey-js';
 import { notePage } from '@@/js/note.js';
 import { userPage } from '@@/js/user.js';
+import { dateTimeFormat } from '@@/js/intl-const.js';
+import { i18n } from '@/i18n.js';
 import EmA from '@/components/EmA.vue';
 import EmUserName from '@/components/EmUserName.vue';
 import EmAcct from '@/components/EmAcct.vue';

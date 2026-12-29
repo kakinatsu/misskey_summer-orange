@@ -105,6 +105,7 @@ export const meta = {
 					pollEnded: { optional: true, ...notificationRecieveConfig },
 					scheduledNotePosted: { optional: true, ...notificationRecieveConfig },
 					scheduledNotePostFailed: { optional: true, ...notificationRecieveConfig },
+					renotedNoteEdited: { optional: true, ...notificationRecieveConfig },
 					receiveFollowRequest: { optional: true, ...notificationRecieveConfig },
 					followRequestAccepted: { optional: true, ...notificationRecieveConfig },
 					roleAssigned: { optional: true, ...notificationRecieveConfig },

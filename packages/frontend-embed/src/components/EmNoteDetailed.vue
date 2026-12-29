@@ -99,6 +99,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<EmA :to="notePage(appearNote)">
 					<EmTime :time="appearNote.createdAt" mode="detail" colored/>
 				</EmA>
+				<span v-if="appearNote.editedAt != null" style="display: inline-block; margin-left: 0.5em;">{{ i18n.ts.edited }}: <EmTime :time="appearNote.editedAt" mode="detail"/></span>
 			</div>
 			<EmReactionsViewer v-if="appearNote.reactionAcceptance !== 'likeOnly'" ref="reactionsViewer" :maxNumber="16" :note="appearNote">
 				<template #more>

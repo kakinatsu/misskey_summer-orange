@@ -25,7 +25,7 @@ import { UtilityService } from '@/core/UtilityService.js';
 import { bindThis } from '@/decorators.js';
 import { checkHttps } from '@/misc/check-https.js';
 import { IdentifiableError } from '@/misc/identifiable-error.js';
-import { getOneApId, getApId, getOneApHrefNullable, validPost, isEmoji, getApType } from '../type.js';
+import { getOneApId, getApId, getOneApHrefNullable, validPost, isEmoji, getApType, getApEditedAt } from '../type.js';
 import { ApLoggerService } from '../ApLoggerService.js';
 import { ApMfmService } from '../ApMfmService.js';
 import { ApDbResolverService } from '../ApDbResolverService.js';
@@ -115,6 +115,22 @@ export class ApNoteService {
 	}
 
 	/**
+	 * Noteの本文をMFMとして取り出します。
+	 */
+	@bindThis
+	public parseText(note: IPost): string | null {
+		if (note.source?.mediaType === 'text/x.misskeymarkdown' && typeof note.source.content === 'string') {
+			return note.source.content;
+		} else if (typeof note._misskey_content !== 'undefined') {
+			return note._misskey_content;
+		} else if (typeof note.content === 'string') {
+			return this.apMfmService.htmlToMfm(note.content, { tag: note.tag, hasQuote: !!(note._misskey_quote ?? note.quoteUrl) });
+		}
+
+		return null;
+	}
+
+	/**
 	 * Noteをフェッチします。
 	 *
 	 * Misskeyに対象のNoteが登録されていればそれを返します。
@@ -185,15 +201,7 @@ export class ApNoteService {
 
 		const cw = note.summary === '' ? null : note.summary;
 
-		// テキストのパース
-		let text: string | null = null;
-		if (note.source?.mediaType === 'text/x.misskeymarkdown' && typeof note.source.content === 'string') {
-			text = note.source.content;
-		} else if (typeof note._misskey_content !== 'undefined') {
-			text = note._misskey_content;
-		} else if (typeof note.content === 'string') {
-			text = this.apMfmService.htmlToMfm(note.content, { tag: note.tag, hasQuote: !!(note._misskey_quote ?? note.quoteUrl) });
-		}
+		const text = this.parseText(note);
 
 		const poll = await this.apQuestionService.extractPollFromQuestion(note, resolver).catch(() => undefined);
 
@@ -342,6 +350,7 @@ export class ApNoteService {
 				poll,
 				uri: note.id,
 				url: url,
+				remoteEditedAt: getApEditedAt(note),
 			}, silent);
 		} catch (err: any) {
 			if (err.name !== 'duplicated') {

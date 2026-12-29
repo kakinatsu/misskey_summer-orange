@@ -11,6 +11,7 @@ import { ReplyError } from 'ioredis';
 import { DI } from '@/di-symbols.js';
 import type { UsersRepository } from '@/models/_.js';
 import type { MiUser } from '@/models/User.js';
+import type { MiNote } from '@/models/Note.js';
 import type { MiNotification } from '@/models/Notification.js';
 import { bindThis } from '@/decorators.js';
 import { GlobalEventService } from '@/core/GlobalEventService.js';
@@ -86,6 +87,25 @@ export class NotificationService implements OnApplicationShutdown {
 		trackPromise(
 			this.#createNotificationInternal(notifieeId, type, data, notifierId),
 		);
+	}
+
+	/**
+	 * リノートまたは引用した投稿が編集されたことを知らせる。
+	 * 何度も編集されたときに通知が溜まらないよう、同じ投稿についての古い通知は消す。
+	 */
+	@bindThis
+	public async createRenotedNoteEditedNotification(notifieeId: MiUser['id'], noteId: MiNote['id'], notifierId: MiUser['id']): Promise<void> {
+		const created = await this.#createNotificationInternal(notifieeId, 'renotedNoteEdited', { noteId }, notifierId);
+		if (created == null) return;
+
+		const key = `notificationTimeline:${notifieeId}`;
+		const entries = await this.redisClient.xrange(key, '-', '+');
+		const staleIds = entries.filter(([, fields]) => {
+			const notification = JSON.parse(fields[1]) as MiNotification;
+			return notification.type === 'renotedNoteEdited' && notification.noteId === noteId && notification.id !== created.id;
+		}).map(([redisId]) => redisId);
+
+		if (staleIds.length > 0) await this.redisClient.xdel(key, ...staleIds);
 	}
 
 	async #createNotificationInternal<T extends MiNotification['type']>(

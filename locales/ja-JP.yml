@@ -2918,6 +2918,7 @@ _notification:
   pollEnded: "アンケートの結果が出ました"
   scheduledNotePosted: "予約ノートが投稿されました"
   scheduledNotePostFailed: "予約ノートの投稿に失敗しました"
+  renotedNoteEdited: "リノートした投稿が編集されました"
   newNote: "新しい投稿"
   unreadAntennaNote: "アンテナ {name}"
   roleAssigned: "ロールが付与されました"
@@ -2950,6 +2951,7 @@ _notification:
     pollEnded: "アンケートが終了"
     scheduledNotePosted: "予約投稿が成功した"
     scheduledNotePostFailed: "予約投稿が失敗した"
+    renotedNoteEdited: "リノート・引用した投稿が編集された"
     receiveFollowRequest: "フォロー申請を受け取った"
     followRequestAccepted: "フォローが受理された"
     roleAssigned: "ロールが付与された"
@@ -3616,3 +3618,8 @@ _qr:
   scanFile: "端末の画像をスキャン"
   raw: "テキスト"
   mfm: "MFM"
+
+_noteRevisions:
+  title: "編集前の投稿"
+  editedAt: "編集日時: {date}"
+  olderIsUnavailable: "このサーバーに届く前に編集されていたため、最初の投稿は表示できません。"

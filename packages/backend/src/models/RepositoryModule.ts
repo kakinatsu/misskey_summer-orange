@@ -49,6 +49,7 @@ import {
 	MiPasswordResetRequest,
 	MiPoll,
 	MiPollVote,
+	MiRemoteNoteRevision,
 	MiPromoNote,
 	MiPromoRead,
 	MiRegistrationTicket,
@@ -151,6 +152,12 @@ const $noteDraftsRepository: Provider = {
 const $pollsRepository: Provider = {
 	provide: DI.pollsRepository,
 	useFactory: (db: DataSource) => db.getRepository(MiPoll).extend(miRepository as MiRepository<MiPoll>),
+	inject: [DI.db],
+};
+
+const $remoteNoteRevisionsRepository: Provider = {
+	provide: DI.remoteNoteRevisionsRepository,
+	useFactory: (db: DataSource) => db.getRepository(MiRemoteNoteRevision).extend(miRepository as MiRepository<MiRemoteNoteRevision>),
 	inject: [DI.db],
 };
 
@@ -559,6 +566,7 @@ const $reversiGamesRepository: Provider = {
 		$noteDraftsRepository,
 		$pollsRepository,
 		$pollVotesRepository,
+		$remoteNoteRevisionsRepository,
 		$userProfilesRepository,
 		$userKeypairsRepository,
 		$userPendingsRepository,
@@ -637,6 +645,7 @@ const $reversiGamesRepository: Provider = {
 		$noteDraftsRepository,
 		$pollsRepository,
 		$pollVotesRepository,
+		$remoteNoteRevisionsRepository,
 		$userProfilesRepository,
 		$userKeypairsRepository,
 		$userPendingsRepository,

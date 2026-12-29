@@ -99,6 +99,7 @@ function generateDummyNote(override?: Partial<MiNote>): MiNote {
 		emojis: [],
 		tags: [],
 		hasPoll: false,
+		remoteEditedAt: null,
 		channelId: null,
 		channel: null,
 		userHost: null,

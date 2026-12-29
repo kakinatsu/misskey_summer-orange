@@ -32,6 +32,7 @@ const NOTE_REQUIRED_NOTIFICATION_TYPES = new Set([
 	'reaction:grouped',
 	'pollEnded',
 	'scheduledNotePosted',
+	'renotedNoteEdited',
 ] as (typeof groupedNotificationTypes[number])[]);
 
 @Injectable()

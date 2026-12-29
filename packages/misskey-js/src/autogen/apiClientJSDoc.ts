@@ -3901,6 +3901,17 @@ declare module '../api.js' {
     ): Promise<SwitchCaseResponseType<E, P>>;
 
     /**
+     * Returns the previous versions of a note edited on the remote server. The current version is not included.
+     * 
+     * **Credential required**: *No*
+     */
+    request<E extends 'notes/remote-revisions', P extends Endpoints[E]['req']>(
+      endpoint: E,
+      params: P,
+      credential?: string | null,
+    ): Promise<SwitchCaseResponseType<E, P>>;
+
+    /**
      * No description provided.
      * 
      * **Credential required**: *No*

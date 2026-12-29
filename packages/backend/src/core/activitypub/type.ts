@@ -133,6 +133,24 @@ export interface IPost extends IObject {
 	_misskey_quote?: string;
 	_misskey_content?: string;
 	quoteUrl?: string;
+	updated?: string;
+}
+
+/**
+ * 投稿が編集された日時を返す。
+ *
+ * Mastodonは編集された投稿にだけ updated を付ける。
+ * 編集の有無にかかわらず updated を付けるソフトもあるため、投稿日時と同じなら編集とはみなさない。
+ */
+export function getApEditedAt(object: IPost): Date | null {
+	if (typeof object.updated !== 'string') return null;
+
+	const updated = new Date(object.updated);
+	if (Number.isNaN(updated.getTime())) return null;
+
+	if (object.published != null && updated.getTime() <= new Date(object.published).getTime()) return null;
+
+	return updated;
 }
 
 export interface IQuestion extends IObject {

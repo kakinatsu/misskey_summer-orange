@@ -188,6 +188,7 @@ type Option = {
 	apEmojis?: string[] | null;
 	uri?: string | null;
 	url?: string | null;
+	remoteEditedAt?: Date | null;
 	app?: MiApp | null;
 };
 
@@ -685,6 +686,7 @@ export class NoteCreateService implements OnApplicationShutdown {
 
 		if (data.uri != null) insert.uri = data.uri;
 		if (data.url != null) insert.url = data.url;
+		if (data.remoteEditedAt != null) insert.remoteEditedAt = data.remoteEditedAt;
 
 		// Append mentions data
 		if (mentionedUsers.length > 0) {
@@ -819,20 +821,7 @@ export class NoteCreateService implements OnApplicationShutdown {
 		}
 
 		if (data.poll && data.poll.expiresAt) {
-			const delay = data.poll.expiresAt.getTime() - Date.now();
-			this.queueService.endedPollNotificationQueue.add(note.id, {
-				noteId: note.id,
-			}, {
-				delay,
-				removeOnComplete: {
-					age: 3600 * 24 * 7, // keep up to 7 days
-					count: 30,
-				},
-				removeOnFail: {
-					age: 3600 * 24 * 7, // keep up to 7 days
-					count: 100,
-				},
-			});
+			this.queueService.scheduleEndedPollNotification(note.id, data.poll.expiresAt);
 		}
 
 		if (!silent) {
@@ -1028,6 +1017,16 @@ export class NoteCreateService implements OnApplicationShutdown {
 			// Create notification
 			nm.push(u.id, 'mention');
 		}
+	}
+
+	/**
+	 * 既にあるノートに後から加わったメンションを、本人に知らせる
+	 */
+	@bindThis
+	public async notifyMentions(user: { id: MiUser['id']; }, note: MiNote, mentionedUsers: MinimumUser[]) {
+		const nm = new NotificationManager(this.mutingsRepository, this.notificationService, this.followingsRepository, user, note);
+		await this.createMentionedEvents(mentionedUsers, note, nm);
+		await nm.notify();
 	}
 
 	@bindThis

@@ -108,6 +108,8 @@ export type ObjectStorageFileJobData = {
 
 export type EndedPollNotificationJobData = {
 	noteId: MiNote['id'];
+	/** 予約した時点での終了日時。編集で終了日時が変わったとき、古い予約を見分けるために使う */
+	expiresAt?: string;
 };
 
 export type PostScheduledNoteJobData = {
