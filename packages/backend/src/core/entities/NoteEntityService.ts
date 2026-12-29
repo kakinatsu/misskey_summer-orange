@@ -460,6 +460,7 @@ export class NoteEntityService implements OnModuleInit {
 			} : undefined,
 			mentions: note.mentions.length > 0 ? note.mentions : undefined,
 			hasPoll: note.hasPoll || undefined,
+			remoteEditedAt: note.remoteEditedAt?.toISOString(),
 			uri: note.uri ?? undefined,
 			url: note.url ?? undefined,
 

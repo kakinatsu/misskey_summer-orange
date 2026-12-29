@@ -773,6 +773,10 @@ export interface Locale extends ILocale {
      */
     "showOnRemote": string;
     /**
+     * 元の投稿が編集されています
+     */
+    "originalNoteIsEdited": string;
+    /**
      * リモートで続行
      */
     "continueOnRemote": string;

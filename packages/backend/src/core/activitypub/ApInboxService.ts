@@ -4,7 +4,7 @@
  */
 
 import { Inject, Injectable } from '@nestjs/common';
-import { In } from 'typeorm';
+import { In, IsNull, LessThan, Or } from 'typeorm';
 import * as Redis from 'ioredis';
 import { DI } from '@/di-symbols.js';
 import type { Config } from '@/config.js';
@@ -808,12 +808,41 @@ export class ApInboxService {
 		if (isActor(object)) {
 			await this.apPersonService.updatePerson(actor.uri, resolver, object);
 			return 'ok: Person updated';
-		} else if (getApType(object) === 'Question') {
+		}
+
+		// アンケートの更新は選択肢が変わっていると失敗するので、それより先に印を付ける
+		const isMarked = isPost(object) && await this.markNoteAsEdited(object, actor);
+
+		if (getApType(object) === 'Question') {
 			await this.apQuestionService.updateQuestion(object, actor, resolver).catch(err => console.error(err));
 			return 'ok: Question updated';
+		} else if (isPost(object)) {
+			return isMarked ? 'ok: Note marked as edited' : 'skip: nothing to mark';
 		} else {
 			return `skip: Unknown type: ${getApType(object)}`;
 		}
+	}
+
+	/**
+	 * 連合先で編集された投稿に、編集日時だけを記録する。本文などは編集前のまま変えない。
+	 *
+	 * @returns 記録したかどうか
+	 */
+	@bindThis
+	private async markNoteAsEdited(object: IPost, actor: MiRemoteUser): Promise<boolean> {
+		// アンケートの票数の更新なども Update で届くが、編集されていない投稿には updated が付かない。
+		// 編集の有無によらず updated を付けるソフトもあるため、投稿日時と同じなら編集とはみなさない
+		if (typeof object.id !== 'string' || object.updated == null) return false;
+		const editedAt = new Date(object.updated);
+		if (Number.isNaN(editedAt.getTime())) return false;
+		if (object.published != null && editedAt <= new Date(object.published)) return false;
+
+		const result = await this.notesRepository.update({
+			uri: object.id,
+			userId: actor.id,
+			remoteEditedAt: Or(IsNull(), LessThan(editedAt)),
+		}, { remoteEditedAt: editedAt });
+		return result.affected === 1;
 	}
 
 	@bindThis

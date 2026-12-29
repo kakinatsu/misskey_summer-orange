@@ -4521,6 +4521,8 @@ export type components = {
             url?: string;
             reactionAndUserPairCache?: string[];
             clippedCount?: number;
+            /** Format: date-time */
+            remoteEditedAt?: string;
             hasPoll?: boolean;
             myReaction?: string | null;
         };
