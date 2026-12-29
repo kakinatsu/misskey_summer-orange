@@ -42,7 +42,17 @@ import { extractApHashtags } from './tag.js';
 import type { Resolver } from '../ApResolverService.js';
 import type { IPost } from '../type.js';
 
-/** 未知の投稿の編集が届いたとき、投稿からこの時間以内なら新しい投稿として登録する (Mastodonと同じ) */
+/**
+ * このサーバーにない投稿の編集が届いたとき、投稿からこの時間以内なら新しい投稿として登録する。
+ *
+ * 目的は、届くはずだったのにまだ届いていない投稿を、編集の知らせで補うこと。
+ * (配送の失敗や順番の入れ替わり、編集で初めてメンションされた場合など)
+ *
+ * 補いたいのは最近の取りこぼしだけなので、時間で区切る。区切らないと、古い投稿が編集されるたびに、
+ * このサーバーになかった投稿が新着として増えてしまう。長さはMastodonに合わせている。
+ *
+ * このサーバーにある投稿の編集には、期限はない。
+ */
 const REGISTER_UNKNOWN_NOTE_WITHIN = 1000 * 60 * 60 * 24;
 
 type FileState = {
@@ -161,6 +171,8 @@ export class ApNoteUpdateService {
 		if (object.published != null && Date.now() - new Date(object.published).getTime() > REGISTER_UNKNOWN_NOTE_WITHIN) {
 			return 'skip: note is not registered and too old';
 		}
+		// モデレーターが消した投稿は取りこぼしではないので、編集で復活させない
+		if (await this.isDeletedByModerator(object, actor)) return 'skip: note has been deleted by a moderator';
 
 		object.attributedTo ??= actor.uri;
 
@@ -171,6 +183,15 @@ export class ApNoteUpdateService {
 			if (err instanceof StatusError && !err.isRetryable) return `skip ${err.statusCode}`;
 			throw err;
 		}
+	}
+
+	@bindThis
+	private async isDeletedByModerator(object: IPost, actor: MiRemoteUser): Promise<boolean> {
+		return await this.moderationLogsRepository.createQueryBuilder('log')
+			.where('log.type = :type', { type: 'deleteNote' })
+			.andWhere('log.info->>\'noteUserId\' = :userId', { userId: actor.id })
+			.andWhere('log.info->\'note\'->>\'uri\' = :uri', { uri: object.id })
+			.getExists();
 	}
 
 	@bindThis

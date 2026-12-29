@@ -21,6 +21,7 @@ import { DownloadService } from '@/core/DownloadService.js';
 import { FederatedInstanceService } from '@/core/FederatedInstanceService.js';
 import { LoggerService } from '@/core/LoggerService.js';
 import { ModerationLogService } from '@/core/ModerationLogService.js';
+import { NoteDeleteService } from '@/core/NoteDeleteService.js';
 import { NotificationService } from '@/core/NotificationService.js';
 import { QueueService } from '@/core/QueueService.js';
 import { DI } from '@/di-symbols.js';
@@ -298,6 +299,30 @@ describe('ApNoteUpdateService', () => {
 			const post = buildPost({ published: at(-60 * 25), updated: at(5) });
 			await deliverUpdate(post);
 			expect(await notesRepository.findOneBy({ uri: post.id })).toBeNull();
+		});
+
+		test('投稿から1日を過ぎていても、このサーバーにある投稿の編集は反映する', async () => {
+			const post = buildPost({ published: at(-60 * 24 * 365) });
+			const note = await create(post);
+			await deliverUpdate({ ...post, content: 'after', updated: at(5) });
+			expect((await refetch(note)).text).toBe('after');
+		});
+
+		test('モデレーターが消した投稿は、1日以内に編集が届いても登録しない', async () => {
+			const post = buildPost();
+			const note = await create(post);
+			const log = vi.spyOn(app.get(ModerationLogService), 'log');
+			await app.get(NoteDeleteService).delete(author, note, false, await createLocalUser());
+			await Promise.all(log.mock.results.map(x => x.value));
+			log.mockRestore();
+
+			await deliverUpdate({ ...post, content: 'after', updated: at(5) });
+			expect(await notesRepository.findOneBy({ uri: post.id })).toBeNull();
+
+			// 同じ人の別の投稿には影響しない
+			const other = buildPost({ content: 'after', updated: at(5) });
+			await deliverUpdate(other);
+			expect(await notesRepository.findOneBy({ uri: other.id })).not.toBeNull();
 		});
 
 		test('届く前に編集されていた投稿は、編集済みになる', async () => {
