@@ -26,6 +26,7 @@
 | 版番号に `+so.N` を付与 | `package.json`, `packages/misskey-js/package.json` |
 | Node.js を本家より新しい版に更新 | `Dockerfile`, `.node-version` |
 | コンテナイメージの公開と、本番への反映 | `.github/workflows/so-*.yml`, `so/deploy/` |
+| 本家の新しい版とぶつからないかを毎日検査 | `.github/workflows/so-upstream-check.yml`, `so/upstream/` |
 | Issue テンプレートをこのフォーク向けに変更 | `.github/ISSUE_TEMPLATE/` |
 
 ## 文書
@@ -33,6 +34,7 @@
 - [CHANGELOG-so.md](CHANGELOG-so.md): このフォークの変更履歴
 - [so/VERSIONING.md](so/VERSIONING.md): 版番号の付け方と、本家の新しい版を取り込む手順
 - [so/deploy/README.md](so/deploy/README.md): 本番に反映する手順と、前の版に戻す手順
+- [so/upstream/README.md](so/upstream/README.md): 本家との差分の検査の仕組みと、結果の見方
 
 ## 版番号とタグ
 

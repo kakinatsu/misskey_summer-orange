@@ -1,0 +1,224 @@
+# summer-orange 独自: 本家の新しい正式版を試しに取り込み、独自の変更とぶつかるかを毎日調べる
+# - 結果は最後のジョブの名前に出る(例: 「result: ok 2026.12.1」)。意味は so/upstream/README.md を参照
+#     none=新しい版なし / ok=取り込めてテストも通った / conflict=コードがぶつかった / test-failed=テストが落ちた
+# - どの結果でも実行自体は成功になる。実行の失敗は「検査そのものが壊れた」ことだけを表す
+# - 同じ本家の版と同じ main の組み合わせは一度だけ調べ、翌日からは前の結果を出す
+#   もう一度調べたいときは、手で実行する(前の結果を使わない)
+# - main にも本番にも触れない。試しに取り込んだものはどこにも push しない
+# - 注意: public リポジトリでは、60日間リポジトリに動きが無いと定期実行が自動で無効になる
+name: "so: Upstream check"
+
+on:
+  schedule:
+    - cron: '23 18 * * *' # 3:23 JST
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/so-upstream-check.yml
+      - so/upstream/*.sh
+  pull_request:
+    paths:
+      - .github/workflows/so-upstream-check.yml
+      - so/upstream/*.sh
+
+concurrency:
+  group: so-upstream-check-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.target.outputs.tag }}
+      key: ${{ steps.target.outputs.key }}
+      result: ${{ steps.previous.outputs.result || steps.merge.outputs.result }}
+      run_tests: ${{ steps.merge.outputs.result == 'merged' }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the latest upstream release
+        id: target
+        run: |
+          set -euo pipefail
+          tag="$(so/upstream/try-merge.sh latest)"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "key=so-upstream-result-${tag}-$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Look up the previous result
+        id: cache
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: so-upstream-result.txt
+          # 実行ごとに別のキーで保存し、いちばん新しいものを使う(手でやり直した結果に置き換えられるように)
+          key: ${{ steps.target.outputs.key }}-${{ github.run_id }}
+          restore-keys: ${{ steps.target.outputs.key }}-
+
+      - name: Reuse the previous result
+        id: previous
+        if: steps.cache.outputs.cache-matched-key != ''
+        run: echo "result=$(cat so-upstream-result.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Try to merge
+        id: merge
+        if: steps.cache.outputs.cache-matched-key == ''
+        env:
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          set -uo pipefail
+          conflicts="$(so/upstream/try-merge.sh merge "$TAG")"
+          code=$?
+          case "$code" in
+            0) result=merged ;;
+            10) result=none ;;
+            20) result=conflict ;;
+            *) echo "::error::検査そのものが失敗しました(終了コード ${code})"; exit 1 ;;
+          esac
+          echo "result=${result}" >> "$GITHUB_OUTPUT"
+          if [ "$result" = conflict ]; then
+            {
+              echo "## 本家 ${TAG} とぶつかったファイル"
+              echo ""
+              while read -r f; do echo "- ${f}"; done <<< "$conflicts"
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+            git diff | head -n 1000
+          fi
+
+  test:
+    needs: merge
+    if: needs.merge.outputs.run_tests == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [typecheck, backend-unit, backend-e2e, migration, frontend-unit, frontend-e2e, federation]
+    # 種類ごとに別の名前で出す(matrix の出力は、同じ名前だと上書きし合うため)
+    outputs:
+      typecheck: ${{ steps.record.outputs.typecheck }}
+      backend-unit: ${{ steps.record.outputs.backend-unit }}
+      backend-e2e: ${{ steps.record.outputs.backend-e2e }}
+      migration: ${{ steps.record.outputs.migration }}
+      frontend-unit: ${{ steps.record.outputs.frontend-unit }}
+      frontend-e2e: ${{ steps.record.outputs.frontend-e2e }}
+      federation: ${{ steps.record.outputs.federation }}
+    services:
+      postgres:
+        image: postgres:18
+        ports:
+          - 54312:5432
+        env:
+          POSTGRES_DB: test-misskey
+          POSTGRES_HOST_AUTH_METHOD: trust
+      redis:
+        image: redis:8
+        ports:
+          - 56312:6379
+      meilisearch:
+        image: getmeili/meilisearch:v1.56.1
+        ports:
+          - 57712:7700
+        env:
+          MEILI_NO_ANALYTICS: true
+          MEILI_ENV: development
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Merge
+        env:
+          TAG: ${{ needs.merge.outputs.tag }}
+        run: so/upstream/try-merge.sh merge "$TAG"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+
+      # pnpm のキャッシュは使わない。試しに取り込んだ中身を、ほかのワークフローと共有しないため
+      - name: Use Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Install FFmpeg
+        if: matrix.suite == 'backend-unit' || matrix.suite == 'federation'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Test
+        id: test
+        continue-on-error: true
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: so/upstream/suite.sh "$SUITE"
+
+      - name: Record
+        id: record
+        env:
+          SUITE: ${{ matrix.suite }}
+          OUTCOME: ${{ steps.test.outcome }}
+        run: echo "${SUITE}=${OUTCOME}" >> "$GITHUB_OUTPUT"
+
+  judge:
+    needs: [merge, test]
+    if: always() && needs.merge.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      result: ${{ steps.judge.outputs.result }}
+    steps:
+      - name: Judge
+        id: judge
+        env:
+          MERGE_RESULT: ${{ needs.merge.outputs.result }}
+          TAG: ${{ needs.merge.outputs.tag }}
+          TESTS: ${{ toJSON(needs.test.outputs) }}
+        run: |
+          set -euo pipefail
+          result="$MERGE_RESULT"
+          if [ "$MERGE_RESULT" = merged ]; then
+            jq -e 'length == 7 and all(.[]; . == "success" or . == "failure")' <<< "$TESTS" > /dev/null \
+              || { echo "::error::結果のそろわないテストがあります: ${TESTS}"; exit 1; }
+            result="$(jq -r 'if all(.[]; . == "success") then "ok" else "test-failed" end' <<< "$TESTS")"
+          fi
+          case "$result" in none|ok|conflict|test-failed) ;; *) echo "::error::結果が不正です: ${result}"; exit 1 ;; esac
+          echo "$result" > so-upstream-result.txt
+          echo "result=${result}" >> "$GITHUB_OUTPUT"
+          {
+            echo "## 本家 ${TAG}: ${result}"
+            if [ "$MERGE_RESULT" = merged ]; then
+              echo ""
+              echo "| テスト | 結果 |"
+              echo "|---|---|"
+              jq -r 'to_entries[] | "| \(.key) | \(.value) |"' <<< "$TESTS"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remember the result
+        if: steps.judge.outputs.result != 'none'
+        continue-on-error: true
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: so-upstream-result.txt
+          key: ${{ needs.merge.outputs.key }}-${{ github.run_id }}
+
+  # 結果をジョブの名前に出す。ログを開かなくても、一覧や API から読めるようにするため
+  result:
+    name: "result: ${{ needs.judge.outputs.result }} ${{ needs.merge.outputs.tag }}"
+    needs: [merge, judge]
+    if: always() && needs.judge.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "done"

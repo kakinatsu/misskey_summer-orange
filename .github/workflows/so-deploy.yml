@@ -1,6 +1,8 @@
 # summer-orange 独自: 本番にデプロイする
 # - テスト環境で確認したタグ(<版>+so.<N>)を指定して、Actions 画面から手動で実行する
 # - resolve ジョブでそのタグのイメージの digest を確定する
+# - resolve ジョブで、本家との差分の検査(so: Upstream check)が止まっていないかも確かめる。14日以上成功していなければ止まる
+#   急ぐときだけ、skip_upstream_check_reason に理由を書いて実行する。理由はサマリーに残る
 # - deploy ジョブは本番の deploy ユーザーに SSH し、サーバー側の /opt/misskey/deploy.sh だけを実行する
 #   (鍵は authorized_keys の強制コマンドでそのスクリプトに限定されている。so/deploy/README.md 参照)
 name: "so: Deploy to production"
@@ -12,6 +14,11 @@ on:
         description: 'デプロイするタグ(例: 2026.12.0+so.2)'
         required: true
         type: string
+      skip_upstream_check_reason:
+        description: '空のままにする。本家との差分の検査が止まっていても反映したいときだけ、その理由を書く'
+        required: false
+        type: string
+        default: ''
 
 concurrency:
   group: so-deploy
@@ -27,11 +34,39 @@ env:
 jobs:
   resolve:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      actions: read
     outputs:
       tag: ${{ steps.r.outputs.tag }}
       version: ${{ steps.r.outputs.version }}
       image: ${{ steps.r.outputs.image }}
     steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7.0.1
+
+      - name: Check that the upstream check is alive
+        if: inputs.skip_upstream_check_reason == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: so/upstream/check-alive.sh
+
+      - name: Note skipped upstream check
+        if: inputs.skip_upstream_check_reason != ''
+        env:
+          REASON: ${{ inputs.skip_upstream_check_reason }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "::warning::本家との差分の検査の確認を飛ばして反映します"
+          {
+            echo "## 本家との差分の検査の確認を飛ばした"
+            echo ""
+            echo "- 実行者: ${ACTOR}"
+            echo "- 理由: ${REASON}"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Resolve tag and image digest
         id: r
         env:
