@@ -27,11 +27,12 @@ semver には「本家 X.Y.Z より後で、本家の次の版より前」を表
 
 ## 本家の新しい版を取り込む流れ
 
-1. 本家の新しい版を作業ブランチに取り込み、PR にする。このとき `package.json`(ルートと `packages/misskey-js`)の版を `<新しい版>+so.1` にし、CHANGELOG-so.md に項目を足す。README の「本家との差分」にある変更が消えていないことも確かめる。
-2. CI が通ったら main にマージし、タグ `<新しい版>+so.1` を付けて push する。タグの push で、イメージが自動でビルド・公開される(`so: Docker image (GHCR)`)。
-3. 本番 DB のダンプをテスト環境に入れ、そのイメージでマイグレーションと動作を確かめる。
-4. Actions の `so: Deploy to production` をタグ名を指定して実行し、本番に反映する(詳細は [deploy/README.md](deploy/README.md))。
+1. Actions の `so: Upstream check` の結果で、その版がぶつからないかを見る([upstream/README.md](upstream/README.md))。
+2. 本家の新しい版を作業ブランチに取り込み、PR にする。このとき `package.json`(ルートと `packages/misskey-js`)の版を `<新しい版>+so.1` にし、CHANGELOG-so.md に項目を足す。README の「本家との差分」にある変更が消えていないことも確かめる。
+3. CI が通ったら main にマージし、タグ `<新しい版>+so.1` を付けて push する。タグの push で、イメージが自動でビルド・公開される(`so: Docker image (GHCR)`)。
+4. 本番 DB のダンプをテスト環境に入れ、そのイメージでマイグレーションと動作を確かめる。
+5. Actions の `so: Deploy to production` をタグ名を指定して実行し、本番に反映する(詳細は [deploy/README.md](deploy/README.md))。
 
-独自の変更だけをリリースするときも、2〜4 は同じ。タグを付ける前に、`package.json` の2か所の版を `so.<N+1>` に上げ、CHANGELOG-so.md に項目を足した PR をマージしておく。
+独自の変更だけをリリースするときも、3〜5 は同じ。タグを付ける前に、`package.json` の2か所の版を `so.<N+1>` に上げ、CHANGELOG-so.md に項目を足した PR をマージしておく。
 
 `package.json` の版とタグが食い違うと、本番への反映は失敗する。反映の最後に、本番が名乗る版とタグが一致するかを確かめているためである。版を上げ忘れたタグは付け替えず、欠番にして次の番号を使う(例: `2026.12.0+so.3`)。
