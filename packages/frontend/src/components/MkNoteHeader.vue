@@ -23,6 +23,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<MkA v-else :to="notePage(note)">
 			<MkTime :time="note.createdAt" colored/>
 		</MkA>
+		<MkNoteEditedMark v-if="note.remoteEditedAt != null" :note="note" style="margin-left: 0.5em;"/>
 		<span v-if="note.visibility !== 'public'" style="margin-left: 0.5em;" :title="i18n.ts._visibility[note.visibility]">
 			<i v-if="note.visibility === 'home'" class="ti ti-home"></i>
 			<i v-else-if="note.visibility === 'followers'" class="ti ti-lock"></i>
@@ -41,6 +42,7 @@ import { i18n } from '@/i18n.js';
 import { notePage } from '@@/js/note.js';
 import { userPage } from '@@/js/user.js';
 import { DI } from '@/di.js';
+import MkNoteEditedMark from '@/components/MkNoteEditedMark.vue';
 
 defineProps<{
 	note: Misskey.entities.Note;

@@ -15,6 +15,7 @@
 | リアクションの取り消し時に、常に確認を出す | `packages/frontend/src/composables/use-note.ts` |
 | 不正・空のリアクションのフォールバックを ❤ から ⭐ に変更 | `packages/backend/src/core/ReactionService.ts` |
 | 「いいねのみ」のノートに付くリアクションと、「リモートはいいねのみ」のノートに連合先から届くリアクションを、❤ から ⭐ に変更。アイコンも星にする | `packages/backend/src/core/ReactionService.ts`, `packages/frontend/src/composables/use-note.ts`, `packages/frontend/src/components/MkNote.vue`, `MkNoteDetailed.vue`, `MkNotification.vue`, `MkPostForm.vue`, `packages/frontend-embed/src/components/EmNote.vue`, `EmNoteDetailed.vue` |
+| Mastodon などの連合先で投稿が編集されたら、時刻の横に印を出す。押すと元の投稿へのリンクが出る。手元の本文などは編集前のまま変えない | `packages/backend/src/core/activitypub/ApInboxService.ts`, `packages/frontend/src/components/MkNoteEditedMark.vue` |
 
 取り消しに確認を付けているのは、取り消しと付け直しが連合先のサーバーにも届くためです。
 

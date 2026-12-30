@@ -135,6 +135,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<MkA :to="notePage(appearNote)">
 						<MkTime :time="appearNote.createdAt" mode="detail" colored/>
 					</MkA>
+					<MkNoteEditedMark v-if="appearNote.remoteEditedAt != null" :note="appearNote" style="margin-left: 0.5em;"/>
 					<span style="margin-left: 0.5em;">
 						<span style="border: 1px solid var(--MI_THEME-divider); margin-right: 0.5em;"></span>
 						<i v-if="appearNote.visibility === 'public'" class="ti ti-world"></i>
@@ -280,6 +281,7 @@ import MkUserCardMini from '@/components/MkUserCardMini.vue';
 import MkPagination from '@/components/MkPagination.vue';
 import MkReactionIcon from '@/components/MkReactionIcon.vue';
 import MkButton from '@/components/MkButton.vue';
+import MkNoteEditedMark from '@/components/MkNoteEditedMark.vue';
 
 const props = withDefaults(defineProps<{
 	note: Misskey.entities.Note;
